@@ -109,6 +109,23 @@ function generateLevel() {
       }
     }
 
+    // ein paar bewegliche Plattformen (pendeln nach links/rechts)
+    const extras = plats.slice(2 + chain.length);
+    let movingCount = 0;
+    for (const p of extras) {
+      if (movingCount >= 3) break;
+      if (Math.random() < 0.7) {
+        const range = rand(40, 70);
+        const min = Math.max(20, p.x - range);
+        const max = Math.min(W - 20 - p.w, p.x + range);
+        const okAt = (x) => plats.every(q => q === p || (!rectsOverlap({ x: x, y: p.y, w: p.w, h: p.h }, q, 10) && verticalOk({ x: x, y: p.y, w: p.w, h: p.h }, q)));
+        if (min < max - 20 && okAt(min) && okAt(max)) {
+          p.moving = { min: min, max: max, dir: Math.random() < 0.5 ? -1 : 1, speed: rand(1, 2) };
+          p.dx = 0;
+          movingCount++;
+        }
+      }
+    }
     platforms = plats;
     flag = { x: flagPlat.x + flagPlat.w / 2 - 4, y: flagPlat.y - 70, w: 34, h: 70 };
     const iSun = randInt(0, chain.length - 1);
@@ -139,7 +156,7 @@ function generateLevel() {
 
 // ---------- Spieler ----------
 function makePlayer(x, keys, facing, weapon) {
-  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0, weapon: weapon };
+  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0, weapon: weapon, standPl: null };
 }
 
 let p1, p2, winner, keysDown;
@@ -209,6 +226,20 @@ function updateProjectiles() {
   }
 }
 
+function updatePlatforms() {
+  for (const pl of platforms) {
+    if (pl.moving) {
+      const old = pl.x;
+      pl.x += pl.moving.speed * pl.moving.dir;
+      if (pl.x < pl.moving.min) { pl.x = pl.moving.min; pl.moving.dir = 1; }
+      if (pl.x > pl.moving.max) { pl.x = pl.moving.max; pl.moving.dir = -1; }
+      pl.dx = pl.x - old;
+    } else {
+      pl.dx = 0;
+    }
+  }
+}
+
 function updatePlayer(p) {
   const speed = MOVE;
   let inputVx = 0;
@@ -229,6 +260,9 @@ function updatePlayer(p) {
   if (p.boost > 0) p.boost--;
   if (p.cooldown > 0) p.cooldown--;
 
+  // steht auf bewegender Plattform? -> mitbewegen
+  if (p.onGround && p.standPl && p.standPl.moving) p.x += p.standPl.dx || 0;
+
   // horizontale Bewegung + Kollision
   p.x += p.vx;
   for (const pl of platforms) {
@@ -242,9 +276,10 @@ function updatePlayer(p) {
   // vertikale Bewegung + Kollision
   p.y += p.vy;
   p.onGround = false;
+  p.standPl = null;
   for (const pl of platforms) {
     if (overlaps(p, pl)) {
-      if (p.vy > 0) { p.y = pl.y - p.h; p.vy = 0; p.onGround = true; }
+      if (p.vy > 0) { p.y = pl.y - p.h; p.vy = 0; p.onGround = true; p.standPl = pl; }
       else if (p.vy < 0) { p.y = pl.y + pl.h; p.vy = 0; }
     }
   }
@@ -511,6 +546,7 @@ function drawSun(cx, cy, r) {
 function loop() {
   frame++;
   if (!winner) {
+    updatePlatforms();
     updatePlayer(p1);
     updatePlayer(p2);
     collidePlayers();
