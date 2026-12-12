@@ -668,22 +668,36 @@ function draw() {
   }
 
   if (worldCfg.boss && boss.active) {
-    // Boss-Kopf
-    ctx.fillStyle = "#8f1414";
-    ctx.beginPath(); ctx.roundRect(boss.x, boss.y, boss.w, boss.h, 12); ctx.fill();
-    ctx.strokeStyle = "#3d0606"; ctx.lineWidth = 3; ctx.stroke();
-    // Hoerner
-    ctx.fillStyle = "#e8dcc0";
-    ctx.beginPath(); ctx.moveTo(boss.x + 6, boss.y + 4); ctx.lineTo(boss.x + 16, boss.y - 14); ctx.lineTo(boss.x + 22, boss.y + 4); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(boss.x + boss.w - 22, boss.y + 4); ctx.lineTo(boss.x + boss.w - 16, boss.y - 14); ctx.lineTo(boss.x + boss.w - 6, boss.y + 4); ctx.closePath(); ctx.fill();
-    // Augen
-    ctx.fillStyle = "#fff";
-    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.fill();
+    // Boss als Roboter (Boeser KI Hades)
+    // Antenne mit rotem Licht
+    ctx.strokeStyle = "#888"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(boss.x + boss.w / 2, boss.y); ctx.lineTo(boss.x + boss.w / 2, boss.y - 14); ctx.stroke();
+    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#881111";
+    ctx.beginPath(); ctx.arc(boss.x + boss.w / 2, boss.y - 17, 5, 0, Math.PI * 2); ctx.fill();
+    // Metall-Kopf
+    const bg = ctx.createLinearGradient(0, boss.y, 0, boss.y + boss.h);
+    bg.addColorStop(0, "#9aa2ad"); bg.addColorStop(0.5, "#6b7280"); bg.addColorStop(1, "#454b57");
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.roundRect(boss.x, boss.y, boss.w, boss.h, 10); ctx.fill();
+    ctx.strokeStyle = "#2b2f38"; ctx.lineWidth = 3; ctx.stroke();
+    // Nieten
+    ctx.fillStyle = "#2b2f38";
+    ctx.beginPath();
+    ctx.arc(boss.x + 8, boss.y + 8, 2.5, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 8, boss.y + 8, 2.5, 0, Math.PI * 2);
+    ctx.arc(boss.x + 8, boss.y + boss.h - 8, 2.5, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 8, boss.y + boss.h - 8, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    // Rote Augen
     ctx.fillStyle = "#ff2222";
-    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 3.5, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 3.5, 0, Math.PI * 2); ctx.fill();
-    // Mund
-    ctx.fillStyle = "#3d0606";
-    ctx.beginPath(); ctx.roundRect(boss.x + 18, boss.y + 38, boss.w - 36, 8, 4); ctx.fill();
+    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 3, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 3, 0, Math.PI * 2); ctx.fill();
+    // Mund-Gitter
+    ctx.fillStyle = "#2b2f38";
+    ctx.beginPath(); ctx.roundRect(boss.x + 16, boss.y + boss.h - 14, boss.w - 32, 8, 3); ctx.fill();
+    ctx.strokeStyle = "#9aa2ad"; ctx.lineWidth = 1.5;
+    for (let mx = boss.x + 22; mx < boss.x + boss.w - 18; mx += 8) {
+      ctx.beginPath(); ctx.moveTo(mx, boss.y + boss.h - 13); ctx.lineTo(mx, boss.y + boss.h - 7); ctx.stroke();
+    }
     // HP
     ctx.fillStyle = "#ff5555"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
     ctx.fillText("BOSS " + "♥".repeat(Math.max(0, boss.hp)), 12, 44);
