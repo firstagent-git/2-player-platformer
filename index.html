@@ -202,8 +202,7 @@ window.addEventListener("keydown", function (e) {
   if (k === "escape") { gameState = "menu"; return; }
   if (k === "p" && window.MusicPlayer) window.MusicPlayer.toggle();
   if (!keysDown[k]) {
-    if (k === p1.keys.shoot) tryShoot(p1);
-    if (k === p2.keys.shoot) tryShoot(p2);
+    for (const p of players) if (k === p.keys.shoot) tryShoot(p);
   }
   keysDown[k] = true;
   if (k === "r") reset();
@@ -279,15 +278,21 @@ function updateProjectiles() {
     pr.x += pr.vx;
     let dead = pr.x < -20 || pr.x > W + 20;
     if (!dead) {
-      const target = pr.owner === p1 ? p2 : p1;
-      if (overlaps(pr, target)) {
+      let hit = false;
+      for (const target of players) {
+        if (target === pr.owner) continue;
+        if (overlaps(pr, target)) {
+          hit = true;
         const dir = pr.vx > 0 ? 1 : -1;
         if (pr.type === "cannon") { target.knock = dir * 9; target.vy = -8; }
         else { target.knock = dir * 7; target.vy = -7; }
-        target.knockT = 12;
-        target.onGround = false;
-        dead = true;
+          target.knockT = 12;
+          target.onGround = false;
+          dead = true;
+          break;
+        }
       }
+      if (hit) {}
     }
     if (dead) projectiles.splice(i, 1);
   }
@@ -306,7 +311,7 @@ function updatePlatforms() {
     }
     if (pl.crumbly) {
       if (pl.state === "solid") {
-        const standing = (p1.standPl === pl && p1.onGround) || (p2.standPl === pl && p2.onGround);
+        const standing = players.some(p => p.standPl === pl && p.onGround);
         pl.standT = standing ? pl.standT + 1 : 0;
         if (pl.standT > 120) { pl.state = "gone"; pl.respawn = 60; pl.standT = 0; } // >2 Sekungen -> zerfaellt zu Staub, nach 1s wieder da
       } else if (pl.state === "gone") {
@@ -614,8 +619,12 @@ function draw() {
 
   // HUD
   ctx.font = "bold 16px Arial";
-  if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24); }
-  if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Kugeln: " + p2.arrows + " (M)", W - 12, 24); }
+  players.forEach((p, i) => {
+    if (p.arrows > 0) {
+      ctx.fillStyle = p.color; ctx.textAlign = i % 2 === 0 ? "left" : "right";
+      ctx.fillText((i + 1) + ": " + p.arrows + (p.weapon === "arrow" ? " Pfeile" : " Kugeln"), i % 2 === 0 ? 12 : W - 12, 24 + Math.floor(i / 2) * 20);
+    }
+  });
 
   // Sandsturm (nur Welt 4): braune Windhose (Trichter, breit oben - schmal unten)
   if (worldCfg.sand && storm.active) {
