@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="36" viewBox="0 0 24 36">
+  <!-- rosa Prinzessin -->
+  <path d="M6 36 L8 18 L16 18 L18 36 Z" fill="#ff7fbf"/>
+  <path d="M8 18 L12 24 L16 18 Z" fill="#ff9fce"/>
+  <rect x="8" y="12" width="8" height="8" rx="2" fill="#ffd9b8"/>
+  <circle cx="12" cy="8" r="6" fill="#ffd9b8"/>
+  <path d="M6 8 Q12 -2 18 8 L18 4 Q12 -4 6 4 Z" fill="#ffd21f"/>
+  <circle cx="12" cy="1.5" r="1.6" fill="#ff5fa2"/>
+  <circle cx="9.5" cy="8" r="1" fill="#333"/>
+  <circle cx="14.5" cy="8" r="1" fill="#333"/>
+  <path d="M10.5 11 q1.5 1.2 3 0" stroke="#c96" stroke-width="0.8" fill="none"/>
+  <rect x="4" y="13" width="3" height="8" rx="1.5" fill="#ffd9b8"/>
+  <rect x="17" y="13" width="3" height="8" rx="1.5" fill="#ffd9b8"/>
+</svg>

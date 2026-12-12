@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="36" viewBox="0 0 24 36">
+  <!-- Skelett -->
+  <rect x="4" y="14" width="3" height="14" rx="1.5" fill="#e8e4d8"/>
+  <rect x="17" y="14" width="3" height="14" rx="1.5" fill="#e8e4d8"/>
+  <rect x="7" y="26" width="3" height="9" rx="1.5" fill="#e8e4d8"/>
+  <rect x="14" y="26" width="3" height="9" rx="1.5" fill="#e8e4d8"/>
+  <rect x="6" y="10" width="12" height="12" rx="2" fill="#e8e4d8"/>
+  <rect x="4" y="12" width="3" height="8" rx="1.5" fill="#e8e4d8"/>
+  <rect x="17" y="12" width="3" height="8" rx="1.5" fill="#e8e4d8"/>
+  <circle cx="12" cy="6" r="6" fill="#e8e4d8"/>
+  <circle cx="9.5" cy="5.5" r="2" fill="#222"/>
+  <circle cx="14.5" cy="5.5" r="2" fill="#222"/>
+  <rect x="10.8" y="8.5" width="2.4" height="2.4" fill="#222"/>
+  <path d="M9 11.5 h6" stroke="#222" stroke-width="1"/>
+  <path d="M8 13 v4 M12 13 v4 M16 13 v4" stroke="#b8b4a8" stroke-width="1"/>
+</svg>
