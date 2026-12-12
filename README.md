@@ -11,6 +11,10 @@ Browser-Spiel fuer 2 Spieler auf einer Tastatur. Ziel: die Fahne oben rechts err
 
 Neustart: R
 
+## Power-up: Sonne
+
+Wer die Sonne oben links beruehrt, ist **5 Sekunden lang 2x so schnell** (goldener Rahmen + "2x!"-Anzeige).
+
 ## Spielen
 
 Das Spiel laeuft als statische Webseite (GitHub Pages): `index.html` im Haupt-Branch.
