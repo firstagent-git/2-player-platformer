@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held):</b> A = links, S = rechts, D = springen &nbsp;|&nbsp; <b>Spieler 2 (Marine):</b> J = links, K = rechts, L = springen &nbsp;|&nbsp; <b>R</b> = neues zufaelliges Level &nbsp;|&nbsp; <b>Sonne = 2x Speed (5 Sek.)</b></div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 2x Speed, Pfeil+Bogen = 3 Schuss</div>
 </div>
 <script>
 "use strict";
@@ -29,14 +29,17 @@ const MOVE = 3.4;
 const JUMP = -12.5;
 const BOOST_FRAMES = 300; // 5 Sekunden bei 60 FPS
 const MIN_CLEAR = 40;     // Mindestabstand unter Plattformen (Spieler ist 36px hoch + 4px Puffer)
+const BOW_SHOTS = 3;      // Pfeile pro Bogen
+const SHOT_COOLDOWN = 25; // Frames zwischen zwei Schuessen
+const ARROW_SPEED = 8;
 
 // ---------- Sprites (eigene Dateien) ----------
 const spriteP1 = new Image();
 const spriteP2 = new Image();
-spriteP1.src = "sprites/player1.svg"; // gruener Held mit Zipfelmuetze
-spriteP2.src = "sprites/player2.svg"; // gepanzerter Marine
+spriteP1.src = "sprites/player1.svg";
+spriteP2.src = "sprites/player2.svg";
 
-let platforms, flag, sun;
+let platforms, flag, sun, bow, projectiles;
 
 // ---------- Zufalls-Level-Generator ----------
 function rand(min, max) { return Math.random() * (max - min) + min; }
@@ -67,7 +70,8 @@ function canReach(a, b) {
 function generateLevel() {
   for (let attempt = 0; attempt < 300; attempt++) {
     const ground = { x: 0, y: GROUND_Y, w: W, h: 40 };
-    const flagPlat = { x: 820, y: 100, w: 130, h: 22 };
+    // Fahne IMMER oben in der Mitte
+    const flagPlat = { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 };
     const plats = [ground, flagPlat];
     const chain = [];
     const fits = (p) => plats.every(q => !rectsOverlap(p, q, 10) && verticalOk(p, q));
@@ -103,9 +107,15 @@ function generateLevel() {
     }
 
     platforms = plats;
-    flag = { x: flagPlat.x + flagPlat.w - 28, y: flagPlat.y - 70, w: 34, h: 70 };
-    const sp = chain[randInt(0, chain.length - 1)];
+    flag = { x: flagPlat.x + flagPlat.w / 2 - 4, y: flagPlat.y - 70, w: 34, h: 70 };
+    // Power-ups auf zwei verschiedenen Ketten-Plattformen platzieren
+    const iSun = randInt(0, chain.length - 1);
+    let iBow = randInt(0, chain.length - 1);
+    if (chain.length > 1 && iBow === iSun) iBow = (iBow + 1) % chain.length;
+    const sp = chain[iSun];
+    const bp = chain[iBow];
     sun = { x: Math.max(30, Math.min(W - 30, sp.x + sp.w / 2)), y: Math.max(50, sp.y - 38), r: 24 };
+    bow = { x: Math.max(30, Math.min(W - 30, bp.x + bp.w / 2)), y: Math.max(50, bp.y - 38), r: 18, active: true };
     return;
   }
   // Fallback: festes Level
@@ -119,32 +129,38 @@ function generateLevel() {
     { x: 560, y: 220, w: 110, h: 22 }, { x: 560, y: 100, w: 110, h: 22 },
     { x: 700, y: 100, w: 90, h: 22 }, { x: 720, y: 200, w: 140, h: 22 },
     { x: 830, y: 320, w: 120, h: 22 }, { x: 780, y: 420, w: 150, h: 22 },
-    { x: 860, y: 440, w: 90, h: 22 }, { x: 820, y: 100, w: 130, h: 22 }
+    { x: 860, y: 440, w: 90, h: 22 }, { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 }
   ];
-  flag = { x: 925, y: 30, w: 34, h: 70 };
+  flag = { x: W / 2 - 4, y: 30, w: 34, h: 70 };
   sun = { x: 175, y: 150, r: 24 };
+  bow = { x: 480, y: 62, r: 18, active: true };
 }
 
 // ---------- Spieler ----------
-function makePlayer(x, keys) {
-  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, spawnX: x, spawnY: GROUND_Y - 36, boost: 0 };
+function makePlayer(x, keys, facing) {
+  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0 };
 }
 
 let p1, p2, winner, keysDown;
 function reset() {
   generateLevel();
-  p1 = makePlayer(60, { left: "a", right: "s", jump: "d" });
-  p2 = makePlayer(120, { left: "j", right: "k", jump: "l" });
+  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1);          // linke Ecke, schaut nach rechts
+  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1);      // rechte Ecke, schaut nach links
   winner = null;
   keysDown = {};
+  projectiles = [];
 }
 reset();
 
 window.addEventListener("keydown", function (e) {
   const k = e.key.toLowerCase();
+  if (!keysDown[k]) {
+    if (k === p1.keys.shoot) tryShoot(p1);
+    if (k === p2.keys.shoot) tryShoot(p2);
+  }
   keysDown[k] = true;
   if (k === "r") reset();
-  if (["a","s","d","j","k","l"," "].includes(k)) e.preventDefault();
+  if (["a","s","d","f","j","k","l","m"," "].includes(k)) e.preventDefault();
 });
 window.addEventListener("keyup", function (e) {
   keysDown[e.key.toLowerCase()] = false;
@@ -161,11 +177,38 @@ function circleRect(cx, cy, r, rect) {
   return dx * dx + dy * dy < r * r;
 }
 
+function tryShoot(p) {
+  if (p.arrows <= 0 || p.cooldown > 0 || winner) return;
+  p.arrows--;
+  p.cooldown = SHOT_COOLDOWN;
+  projectiles.push({ x: p.x + p.w / 2 + p.facing * 16, y: p.y + 12, vx: p.facing * ARROW_SPEED, owner: p });
+}
+
+function updateProjectiles() {
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const pr = projectiles[i];
+    pr.x += pr.vx;
+    let dead = pr.x < -20 || pr.x > W + 20;
+    if (!dead) {
+      const target = pr.owner === p1 ? p2 : p1;
+      if (overlaps(pr, { x: target.x, y: target.y, w: target.w, h: target.h })) {
+        // Treffer: Gegner wird zurueck gestossen
+        const dir = pr.vx > 0 ? 1 : -1;
+        target.vx = dir * 7;
+        target.vy = -7;
+        target.onGround = false;
+        dead = true;
+      }
+    }
+    if (dead) projectiles.splice(i, 1);
+  }
+}
+
 function updatePlayer(p) {
   const speed = p.boost > 0 ? MOVE * 2 : MOVE;
   p.vx = 0;
-  if (keysDown[p.keys.left]) p.vx = -speed;
-  if (keysDown[p.keys.right]) p.vx = speed;
+  if (keysDown[p.keys.left]) { p.vx = -speed; p.facing = -1; }
+  if (keysDown[p.keys.right]) { p.vx = speed; p.facing = 1; }
   if (keysDown[p.keys.jump] && p.onGround) {
     p.vy = JUMP;
     p.onGround = false;
@@ -173,6 +216,7 @@ function updatePlayer(p) {
   p.vy += GRAVITY;
   if (p.vy > 16) p.vy = 16;
   if (p.boost > 0) p.boost--;
+  if (p.cooldown > 0) p.cooldown--;
 
   p.x += p.vx;
   for (const pl of platforms) {
@@ -194,7 +238,14 @@ function updatePlayer(p) {
 
   if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.boost = 0; }
 
+  // Sonne: 2x Speed fuer 5 Sekunden
   if (circleRect(sun.x, sun.y, sun.r, p)) p.boost = BOOST_FRAMES;
+
+  // Pfeil und Bogen einsammeln
+  if (bow.active && circleRect(bow.x, bow.y, bow.r, p)) {
+    bow.active = false;
+    p.arrows = BOW_SHOTS;
+  }
 
   if (!winner && overlaps(p, flag)) winner = p;
 }
@@ -227,8 +278,9 @@ function draw() {
   }
 
   drawSun(sun.x, sun.y, sun.r);
+  if (bow.active) drawBowPickup(bow.x, bow.y);
 
-  // Fahne oben rechts
+  // Fahne oben in der Mitte
   ctx.strokeStyle = "#333";
   ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(flag.x, flag.y + flag.h); ctx.lineTo(flag.x, flag.y); ctx.stroke();
@@ -241,8 +293,38 @@ function draw() {
   }
   ctx.strokeStyle = "#333"; ctx.lineWidth = 1; ctx.strokeRect(flag.x, flag.y, cell * 4, cell * 3);
 
+  // Pfeile (Projektile)
+  ctx.strokeStyle = "#7a4a21";
+  ctx.fillStyle = "#7a4a21";
+  ctx.lineWidth = 2;
+  for (const pr of projectiles) {
+    const dir = pr.vx > 0 ? 1 : -1;
+    ctx.beginPath();
+    ctx.moveTo(pr.x - dir * 10, pr.y);
+    ctx.lineTo(pr.x + dir * 8, pr.y);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(pr.x + dir * 10, pr.y);
+    ctx.lineTo(pr.x + dir * 4, pr.y - 4);
+    ctx.lineTo(pr.x + dir * 4, pr.y + 4);
+    ctx.closePath(); ctx.fill();
+  }
+
   drawPlayer(p1, spriteP1, "#2266cc");
   drawPlayer(p2, spriteP2, "#cc2244");
+
+  // HUD: verfuegbare Pfeile
+  ctx.font = "bold 16px Arial";
+  if (p1.arrows > 0) {
+    ctx.fillStyle = "#2266cc";
+    ctx.textAlign = "left";
+    ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24);
+  }
+  if (p2.arrows > 0) {
+    ctx.fillStyle = "#cc2244";
+    ctx.textAlign = "right";
+    ctx.fillText("Pfeile: " + p2.arrows + " (M)", W - 12, 24);
+  }
 
   if (winner) {
     ctx.fillStyle = "rgba(0,0,0,0.55)";
@@ -257,6 +339,23 @@ function draw() {
   }
 }
 
+function drawBowPickup(x, y) {
+  // Bogen (gebogene Linie + Sehne)
+  ctx.strokeStyle = "#7a4a21";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x - 3, y, 11, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x - 3, y - 11); ctx.lineTo(x - 3, y + 11); ctx.stroke();
+  // Pfeil
+  ctx.strokeStyle = "#333";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 9, y); ctx.stroke();
+  ctx.fillStyle = "#333";
+  ctx.beginPath();
+  ctx.moveTo(x + 12, y); ctx.lineTo(x + 5, y - 4); ctx.lineTo(x + 5, y + 4);
+  ctx.closePath(); ctx.fill();
+}
+
 function drawPlayer(p, img, fallbackColor) {
   if (p.boost > 0) {
     ctx.strokeStyle = "#f2c230";
@@ -268,11 +367,17 @@ function drawPlayer(p, img, fallbackColor) {
     ctx.fillText("2x!", p.x + p.w / 2, p.y - 10);
   }
   if (img.complete && img.naturalWidth > 0) {
-    // Sprite aus eigener Datei zeichnen (pixelig, ohne Glaettung)
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(img, Math.round(p.x), Math.round(p.y), p.w, p.h);
+    // Spiegeln, wenn der Spieler nach links schaut
+    if (p.facing < 0) {
+      ctx.save();
+      ctx.translate(Math.round(p.x) + p.w, Math.round(p.y));
+      ctx.scale(-1, 1);
+      ctx.drawImage(img, 0, 0, p.w, p.h);
+      ctx.restore();
+    }
   } else {
-    // Fallback: farbige Figur
     ctx.fillStyle = fallbackColor;
     ctx.strokeStyle = "rgba(0,0,0,.5)";
     ctx.lineWidth = 2;
@@ -305,6 +410,7 @@ function loop() {
     updatePlayer(p1);
     updatePlayer(p2);
     collidePlayers();
+    updateProjectiles();
   }
   draw();
   requestAnimationFrame(loop);
