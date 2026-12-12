@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, P = Musik an/aus</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, P = Musik an/aus, ESC = Menue</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -36,6 +36,10 @@ const ARROW_SPEED = 8;
 const SUN_W = 24, SUN_H = 36;
 let frame = 0;
 let levelTime = 0;
+let gameState = "menu";
+let menuHint = "";
+let menuHintT = 0;
+let menuCards = [];
 
 // ---------- Grafiken (eigene Dateien) ----------
 const spriteP1 = new Image();
@@ -176,6 +180,11 @@ reset();
 
 window.addEventListener("keydown", function (e) {
   const k = e.key.toLowerCase();
+  if (gameState === "menu") {
+    if (k >= "1" && k <= "4") selectWorld(parseInt(k));
+    return;
+  }
+  if (k === "escape") { gameState = "menu"; return; }
   if (k === "p" && window.MusicPlayer) window.MusicPlayer.toggle();
   if (!keysDown[k]) {
     if (k === p1.keys.shoot) tryShoot(p1);
@@ -187,6 +196,21 @@ window.addEventListener("keydown", function (e) {
 });
 window.addEventListener("keyup", function (e) {
   keysDown[e.key.toLowerCase()] = false;
+});
+
+function selectWorld(n) {
+  if (n === 2) { gameState = "playing"; reset(); }
+  else { menuHint = "Welt " + n + " ist noch offen!"; menuHintT = 150; }
+}
+
+canvas.addEventListener("click", function (e) {
+  if (gameState !== "menu") return;
+  const r = canvas.getBoundingClientRect();
+  const mx = (e.clientX - r.left) * (W / r.width);
+  const my = (e.clientY - r.top) * (H / r.height);
+  for (const c of menuCards) {
+    if (mx >= c.x && mx <= c.x + c.w && my >= c.y && my <= c.y + c.h) { selectWorld(c.n); return; }
+  }
 });
 
 function overlaps(a, b) {
@@ -579,9 +603,107 @@ function drawSun(cx, cy, r) {
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 }
 
+function drawMenu() {
+  menuCards = [];
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#141824"); bg.addColorStop(1, "#2a1f3d");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // Sterne
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  for (let i = 0; i < 40; i++) {
+    const sx = (i * 137.5) % W, sy = (i * 89.3) % (H * 0.7);
+    ctx.fillRect(sx, sy, 2, 2);
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#fff";
+  ctx.font = "bold 42px Arial";
+  ctx.fillText("WELT AUSWAEHLEN", W / 2, 92);
+  ctx.font = "18px Arial";
+  ctx.fillStyle = "#9fb2d8";
+  ctx.fillText("Klicken oder Taste 1-4 - nur Welt 2 ist schon spielbar", W / 2, 124);
+
+  const cw = 200, ch = 280, gap = 20;
+  const x0 = (W - (4 * cw + 3 * gap)) / 2, y0 = 160;
+  for (let n = 1; n <= 4; n++) {
+    const x = x0 + (n - 1) * (cw + gap), y = y0;
+    menuCards.push({ x: x, y: y, w: cw, h: ch, n: n });
+    const g = ctx.createLinearGradient(0, y, 0, y + ch);
+    if (n === 1) { g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#4a8fd0"); }       // Eis
+    else if (n === 2) { g.addColorStop(0, "#ff9a3d"); g.addColorStop(1, "#7a1f12"); }  // Vulkan
+    else if (n === 3) { g.addColorStop(0, "#ffe6a3"); g.addColorStop(1, "#c98f2e"); }  // Wueste
+    else { g.addColorStop(0, "#232b52"); g.addColorStop(1, "#0b0e1d"); }               // Nacht
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.fill();
+    ctx.lineWidth = n === 2 ? 4 : 2;
+    ctx.strokeStyle = n === 2 ? (Math.floor(frame / 30) % 2 === 0 ? "#ffd21f" : "#fff") : "rgba(255,255,255,0.35)";
+    ctx.stroke();
+
+    // Motiv pro Welt
+    if (n === 1) {
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      for (let i = 0; i < 8; i++) { const sx = x + 20 + (i * 47) % (cw - 40), sy = y + 30 + (i * 61) % 120; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = "#eaf6ff";
+      ctx.beginPath(); ctx.moveTo(x + cw / 2, y + 90); ctx.lineTo(x + cw / 2 - 30, y + 170); ctx.lineTo(x + cw / 2 + 30, y + 170); ctx.closePath(); ctx.fill();
+    } else if (n === 2) {
+      ctx.fillStyle = "#ffd23f";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 60, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#3a2a2a";
+      ctx.beginPath(); ctx.moveTo(x + 30, y + 170); ctx.lineTo(x + cw / 2, y + 80); ctx.lineTo(x + cw - 30, y + 170); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#ff7a00";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 150, 12, 0, Math.PI * 2); ctx.fill();
+    } else if (n === 3) {
+      ctx.fillStyle = "#fff3c4";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 55, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#b57a1e";
+      ctx.beginPath(); ctx.moveTo(x, y + 170); ctx.quadraticCurveTo(x + cw / 2, y + 120, x + cw, y + 170); ctx.lineTo(x + cw, y + 200); ctx.lineTo(x, y + 200); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#2e7d32";
+      ctx.fillRect(x + cw / 2 - 6, y + 130, 12, 40);
+    } else {
+      ctx.fillStyle = "#f4f1d8";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 60, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#232b52";
+      ctx.beginPath(); ctx.arc(x + cw / 2 + 10, y + 54, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      for (let i = 0; i < 10; i++) { ctx.fillRect(x + 20 + (i * 53) % (cw - 40), y + 100 + (i * 37) % 100, 2, 2); }
+    }
+
+    // Nummer + Name
+    ctx.fillStyle = n === 4 ? "#fff" : "#1c2340";
+    ctx.font = "bold 44px Arial";
+    ctx.fillText(String(n), x + cw / 2, y + ch - 78);
+    ctx.font = "bold 22px Arial";
+    ctx.fillText("WELT " + n, x + cw / 2, y + ch - 44);
+
+    // Welt 2: spielbar-Badge
+    if (n === 2) {
+      ctx.fillStyle = "#1c7a2d";
+      ctx.beginPath(); ctx.roundRect(x + cw / 2 - 62, y + ch - 32, 124, 24, 12); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.font = "bold 14px Arial";
+      ctx.fillText("JETZT SPIELEN", x + cw / 2, y + ch - 15);
+    } else {
+      // Schloss + "noch offen"
+      ctx.fillStyle = "rgba(0,0,0,0.45)";
+      ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.fill();
+      ctx.strokeStyle = "#cfd6e4"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(x + cw / 2 - 16, y + ch / 2 - 6, 32, 26, 5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + ch / 2 - 6, 10, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = "#e8ecf5"; ctx.font = "bold 18px Arial";
+      ctx.fillText("noch offen", x + cw / 2, y + ch / 2 + 48);
+    }
+  }
+
+  if (menuHintT > 0) {
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.beginPath(); ctx.roundRect(W / 2 - 160, H - 60, 320, 36, 10); ctx.fill();
+    ctx.fillStyle = "#ffd21f"; ctx.font = "bold 18px Arial";
+    ctx.fillText(menuHint, W / 2, H - 36);
+  }
+}
+
 function loop() {
   frame++;
-  if (!winner) {
+  if (menuHintT > 0) menuHintT--;
+  if (gameState === "playing" && !winner) {
     levelTime++;
     updatePlatforms();
     updatePlayer(p1);
@@ -589,7 +711,7 @@ function loop() {
     collidePlayers();
     updateProjectiles();
   }
-  draw();
+  if (gameState === "menu") drawMenu(); else draw();
   requestAnimationFrame(loop);
 }
 loop();
