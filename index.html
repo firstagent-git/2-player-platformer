@@ -240,25 +240,58 @@ function updatePlayer(p) {
 
   p.x += p.vx;
   for (const pl of platforms) {
-    if (overlaps(p, pl)) {
-      if (p.vx > 0) p.x = pl.x - p.w; else if (p.vx < 0) p.x = pl.x + pl.w;
-    }
+    // Basis: dunkles Vulkangestein
+    ctx.beginPath();
+    ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 6);
+    ctx.fillStyle = "#4a4a52";
+    ctx.fill();
+    ctx.strokeStyle = "#2c2c33";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // Risse im Gestein
+    ctx.strokeStyle = "#33333a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pl.x + pl.w * 0.2, pl.y + 2); ctx.lineTo(pl.x + pl.w * 0.3, pl.y + pl.h - 3);
+    ctx.moveTo(pl.x + pl.w * 0.7, pl.y + 3); ctx.lineTo(pl.x + pl.w * 0.6, pl.y + pl.h - 2);
+    ctx.stroke();
+    // gluehende Lava-Adern quer durch die Plattform (Position pro Plattform fest)
+    const h1 = Math.sin(pl.x * 12.9898 + pl.y * 78.233) * 43758.5453;
+    const f1 = h1 - Math.floor(h1);
+    const h2 = Math.sin(pl.x * 39.346 + pl.y * 11.135) * 12543.123;
+    const f2 = h2 - Math.floor(h2);
+    const h3 = Math.sin(pl.x * 74.7 + pl.y * 37.9) * 9871.441;
+    const f3 = h3 - Math.floor(h3);
+    const y1 = pl.y + pl.h * (0.3 + f3 * 0.4);
+    const y2 = pl.y + pl.h * (0.6 - f1 * 0.3);
+    const y3 = pl.y + pl.h * (0.35 + f2 * 0.3);
+    const y4 = pl.y + pl.h * (0.55 + f3 * 0.3);
+    ctx.strokeStyle = "#ff7a00";
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = "#ff7a00";
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(pl.x + 2, y1);
+    ctx.lineTo(pl.x + pl.w * 0.4, y2);
+    ctx.lineTo(pl.x + pl.w * 0.75, y3);
+    ctx.lineTo(pl.x + pl.w - 2, y4);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    // heller Lava-Kern
+    ctx.strokeStyle = "#ffd23f";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pl.x + 2, y1);
+    ctx.lineTo(pl.x + pl.w * 0.4, y2);
+    ctx.lineTo(pl.x + pl.w * 0.75, y3);
+    ctx.lineTo(pl.x + pl.w - 2, y4);
+    ctx.stroke();
+    // Lava-Tropfen an den Raendern
+    ctx.fillStyle = "#ff7a00";
+    ctx.beginPath(); ctx.arc(pl.x + pl.w * (0.25 + f1 * 0.5), pl.y + pl.h - 1, 2.5, 0, Math.PI * 2); ctx.fill();
   }
-  if (p.x < 0) p.x = 0;
-  if (p.x + p.w > W) p.x = W - p.w;
 
-  p.y += p.vy;
-  p.onGround = false;
-  for (const pl of platforms) {
-    if (overlaps(p, pl)) {
-      if (p.vy > 0) { p.y = pl.y - p.h; p.vy = 0; p.onGround = true; }
-      else if (p.vy < 0) { p.y = pl.y + pl.h; p.vy = 0; }
-    }
-  }
-
-  if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.boost = 0; p.knock = 0; p.knockT = 0; }
-
-  // Sonne (so gross wie ein Spieler): 2x Speed fuer 5 Sekunden
+    // Sonne (so gross wie ein Spieler): 2x Speed fuer 5 Sekunden
   if (overlaps(sun, p)) p.boost = BOOST_FRAMES;
 
   // Pfeil und Bogen einsammeln
