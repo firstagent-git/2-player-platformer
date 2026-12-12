@@ -15,6 +15,7 @@ Neustart / neues Level: R
 
 Bei jedem Spielstart und bei jedem Druck auf **R** wird das Level neu generiert:
 - Plattformen werden zufaellig angeordnet und ueberlappen sich nie (Mindestabstand 10px)
+- **Unter Plattformen ist immer genug Platz zum Durchlaufen** (mind. 40px; Spielerhoehe 36px), sofern sie sich seitlich ueberlappen
 - Eine Kette springbarer Plattformen garantiert, dass die Fahne immer erreichbar ist
 - Die Sonne (2x Speed fuer 5 Sekunden) sitzt auf einer zufaelligen Plattform
 
