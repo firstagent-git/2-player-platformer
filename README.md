@@ -18,7 +18,7 @@ Neustart / neues Level: R
 
 ## Power-ups
 
-- **Sonne:** so gross wie ein Spieler (24x36). Wer sie beruehrt, springt 5 Sekunden lang **2x so hoch**
+- **Sonne:** so gross wie ein Spieler (24x36). Wer sie beruehrt, springt 5 Sekunden lang **1,5x so hoch**
 - **Kanone:** Wer das Power-up einsammelt, erhaelt 3 Kanonenkugeln. Mit der Schuss-Taste (F bzw. M) kann der andere Spieler abgeschossen werden; der Treffer stoesst ihn stark zurueck und nach oben
 
 ## Grafik-Dateien (eigenstaendig gezeichnet)
