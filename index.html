@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (blau):</b> A = links, S = rechts, D = springen &nbsp;|&nbsp; <b>Spieler 2 (rot):</b> J = links, K = rechts, L = springen &nbsp;|&nbsp; <b>R</b> = Neustart</div>
+  <div id="help"><b>Spieler 1 (blau):</b> A = links, S = rechts, D = springen &nbsp;|&nbsp; <b>Spieler 2 (rot):</b> J = links, K = rechts, L = springen &nbsp;|&nbsp; <b>R</b> = Neustart &nbsp;|&nbsp; <b>Sonne beruehren = 2x Speed (5 Sek.)</b></div>
 </div>
 <script>
 "use strict";
@@ -26,7 +26,7 @@ const GROUND_Y = H - 40;
 
 // Plattformen (x, y, breite, hoehe) - angelehnt an die Skizze
 const platforms = [
-  { x: 120, y: 180, w: 110, h: 22 },   // mit Stern
+  { x: 120, y: 180, w: 110, h: 22 },   // mit Sonne
   { x: 60,  y: 300, w: 130, h: 22 },
   { x: 60,  y: 420, w: 150, h: 22 },
   { x: 230, y: 420, w: 110, h: 22 },
@@ -50,12 +50,16 @@ const platforms = [
 // Fahne oben rechts
 const flag = { x: 925, y: 30, w: 34, h: 70 };
 
+// Sonne (Power-up): wer sie beruehrt, ist 5 Sekunden lang 2x so schnell
+const sun = { x: 175, y: 150, r: 24 };
+const BOOST_FRAMES = 300; // 5 Sekunden bei 60 FPS
+
 const GRAVITY = 0.6;
 const MOVE = 3.4;
 const JUMP = -12.5;
 
 function makePlayer(x, color, keys) {
-  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, color: color, keys: keys, spawnX: x, spawnY: GROUND_Y - 36 };
+  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, color: color, keys: keys, spawnX: x, spawnY: GROUND_Y - 36, boost: 0 };
 }
 
 let p1, p2, winner, keysDown;
@@ -81,17 +85,26 @@ function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
 
+function circleRect(cx, cy, r, rect) {
+  const nx = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+  const ny = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+  const dx = cx - nx, dy = cy - ny;
+  return dx * dx + dy * dy < r * r;
+}
+
 function updatePlayer(p) {
-  // Steuerung
+  // Steuerung (2x so schnell waehrend des Sonne-Boosts)
+  const speed = p.boost > 0 ? MOVE * 2 : MOVE;
   p.vx = 0;
-  if (keysDown[p.keys.left]) p.vx = -MOVE;
-  if (keysDown[p.keys.right]) p.vx = MOVE;
+  if (keysDown[p.keys.left]) p.vx = -speed;
+  if (keysDown[p.keys.right]) p.vx = speed;
   if (keysDown[p.keys.jump] && p.onGround) {
     p.vy = JUMP;
     p.onGround = false;
   }
   p.vy += GRAVITY;
   if (p.vy > 16) p.vy = 16;
+  if (p.boost > 0) p.boost--;
 
   // Horizontale Bewegung + Kollision
   p.x += p.vx;
@@ -113,8 +126,11 @@ function updatePlayer(p) {
     }
   }
 
-  // Runtergefallen -> zurueck zum Start
-  if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; }
+  // Runtergefallen -> zurueck zum Start (Boost verfällt)
+  if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.boost = 0; }
+
+  // Sonne beruehrt -> 2x Speed fuer 5 Sekunden
+  if (circleRect(sun.x, sun.y, sun.r, p)) p.boost = BOOST_FRAMES;
 
   // Fahne beruehrt -> gewonnen
   if (!winner && overlaps(p, flag)) winner = p;
@@ -150,10 +166,8 @@ function draw() {
     ctx.stroke();
   }
 
-  // Stern (Deko wie in der Skizze)
-  ctx.fillStyle = "#f2c230";
-  ctx.strokeStyle = "#b8860b";
-  drawStar(175, 150, 18, 8, 5);
+  // Sonne (Power-up) wie in der Skizze oben links
+  drawSun(sun.x, sun.y, sun.r);
 
   // Fahne oben rechts
   ctx.strokeStyle = "#333";
@@ -188,6 +202,16 @@ function draw() {
 }
 
 function drawPlayer(p) {
+  // Boost-Aura
+  if (p.boost > 0) {
+    ctx.strokeStyle = "#f2c230";
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(p.x - 4, p.y - 4, p.w + 8, p.h + 8, 9); ctx.stroke();
+    ctx.fillStyle = "#f2c230";
+    ctx.font = "bold 14px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("2x!", p.x + p.w / 2, p.y - 10);
+  }
   ctx.fillStyle = p.color;
   ctx.strokeStyle = "rgba(0,0,0,.5)";
   ctx.lineWidth = 2;
@@ -199,19 +223,22 @@ function drawPlayer(p) {
   ctx.beginPath(); ctx.arc(p.x + 9, p.y + 11, 1.6, 0, Math.PI * 2); ctx.arc(p.x + 17, p.y + 11, 1.6, 0, Math.PI * 2); ctx.fill();
 }
 
-function drawStar(cx, cy, spikes, outerR, innerR) {
-  let rot = Math.PI / 2 * 3;
-  const step = Math.PI / spikes;
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - outerR);
-  for (let i = 0; i < spikes; i++) {
-    ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
-    rot += step;
-    ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
-    rot += step;
+function drawSun(cx, cy, r) {
+  // Strahlen
+  ctx.strokeStyle = "#e0a800";
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI * 2 / 12) * i;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4));
+    ctx.lineTo(cx + Math.cos(a) * (r + 12), cy + Math.sin(a) * (r + 12));
+    ctx.stroke();
   }
-  ctx.lineTo(cx, cy - outerR);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Korpus
+  ctx.fillStyle = "#ffd21f";
+  ctx.strokeStyle = "#b8860b";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 }
 
 function loop() {
