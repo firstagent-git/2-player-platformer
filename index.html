@@ -134,7 +134,7 @@ function generateLevel() {
         }
       }
     }
-    for (let i = 0; i < plats.length; i++) { plats[i].crumbly = i >= 2; plats[i].state = "solid"; plats[i].standT = 0; plats[i].respawn = 0; plats[i].slippery = (worldCfg.snow || worldCfg.sand) && i % 3 === 1; // Welt 3+4: jede 3. Plattform ist rutschig }
+    for (let i = 0; i < plats.length; i++) { plats[i].crumbly = i >= 2; plats[i].state = "solid"; plats[i].standT = 0; plats[i].respawn = 0; plats[i].slippery = (worldCfg.snow || worldCfg.sand) && i % 3 === 1; } // Welt 3+4: jede 3. Plattform ist rutschig
     platforms = plats;
     flag = { x: flagPlat.x + flagPlat.w / 2 - 4, y: flagPlat.y - 70, w: 34, h: 70 };
     const iSun = randInt(0, chain.length - 1);
