@@ -44,6 +44,7 @@ let worldCfg = { moving: true, wood: false, bg: "background/volcano.svg" };
 let storm = { active: false, x: 0, y: 0, r: 36, tx: 0, ty: 0, next: 400 };
 let pauseBtn = { x: W - 100, y: 8, w: 92, h: 26 };
 let pauseUi = null;
+let boss = { active: false, hp: 3, x: 0, y: 0, w: 70, h: 50, vx: 2, shootT: 90 };
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
 // ---------- Grafiken (eigene Dateien) ----------
@@ -86,6 +87,19 @@ function canReach(a, b) {
 }
 
 function generateLevel() {
+  if (worldCfg.boss) {
+    platforms = [
+      { x: 0, y: GROUND_Y, w: W, h: 40 },
+      { x: 80, y: 430, w: 140, h: 22 }, { x: 300, y: 350, w: 140, h: 22 },
+      { x: 520, y: 270, w: 140, h: 22 }, { x: 740, y: 430, w: 140, h: 22 },
+      { x: 400, y: 190, w: 160, h: 22 }
+    ];
+    for (let i = 0; i < platforms.length; i++) { platforms[i].crumbly = false; platforms[i].state = "solid"; platforms[i].standT = 0; platforms[i].respawn = 0; platforms[i].slippery = false; }
+    flag = { x: -100, y: -100, w: 34, h: 70 };
+    sun = { x: 163, y: 142, w: SUN_W, h: SUN_H };
+    bow = { x: W / 2, y: 130, r: 18, active: true };
+    return;
+  }
   for (let attempt = 0; attempt < 300; attempt++) {
     const ground = { x: 0, y: GROUND_Y, w: W, h: 40 };
     const flagPlat = { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 };
@@ -188,7 +202,8 @@ function setupPlayers(n) {
 }
 function reset() {
   generateLevel();
-  bow.active = numPlayers > 1; // Bogen/Kanone nur im Mehrspieler-Modus
+  bow.active = numPlayers > 1 || !!worldCfg.boss; // Bogen/Kanone nur im Mehrspieler- oder Boss-Modus
+  boss.active = !!worldCfg.boss; boss.hp = 3; boss.x = W / 2 - 35; boss.y = 90; boss.vx = 2; boss.shootT = 90;
   setupPlayers(numPlayers);
   winner = null;
   keysDown = {};
@@ -201,7 +216,7 @@ reset();
 window.addEventListener("keydown", function (e) {
   const k = e.key.toLowerCase();
   if (gameState === "menu") {
-    if (k >= "1" && k <= "4") selectWorld(parseInt(k));
+    if (k >= "1" && k <= "5") selectWorld(parseInt(k));
     return;
   }
   if (k === "g") { gameState = "paused"; return; }
@@ -219,14 +234,16 @@ window.addEventListener("keyup", function (e) {
 });
 
 function selectWorld(n) {
-  if (n >= 1 && n <= 4) {
+  if (n >= 1 && n <= 5) {
     worldCfg = n === 1
       ? { moving: false, wood: true, snow: false, sand: false, bg: "background/castle.svg" }
       : n === 3
         ? { moving: true, wood: false, snow: true, sand: false, bg: "background/snow.svg" }
         : n === 4
           ? { moving: true, wood: false, snow: false, sand: true, bg: "background/desert.svg" }
-          : { moving: true, wood: false, snow: false, sand: false, bg: "background/volcano.svg" };
+          : n === 5
+            ? { moving: false, wood: false, snow: false, sand: false, boss: true, bg: "background/volcano.svg" }
+            : { moving: true, wood: false, snow: false, sand: false, bg: "background/volcano.svg" };
     curWorld = n;
     bgImg.src = worldCfg.bg;
     gameState = "playing";
@@ -299,6 +316,10 @@ function updateProjectiles() {
         }
       }
       if (hit) {}
+      if (worldCfg.boss && boss.active && pr.owner && overlaps(pr, boss)) {
+        boss.hp--; dead = true;
+        if (boss.hp <= 0) { boss.active = false; winner = pr.owner; if (window.MusicPlayer) window.MusicPlayer.playVictory(); }
+      }
     }
     if (dead) projectiles.splice(i, 1);
   }
@@ -385,6 +406,29 @@ function updatePlayer(p) {
     p.arrows = BOW_SHOTS;
   }
   if (!winner && overlaps(p, flag)) { winner = p; if (window.MusicPlayer) window.MusicPlayer.playVictory(); }
+}
+
+function updateBoss() {
+  if (!boss.active) return;
+  boss.x += boss.vx;
+  if (boss.x < 20 || boss.x + boss.w > W - 20) boss.vx *= -1;
+  boss.shootT--;
+  if (boss.shootT <= 0) {
+    boss.shootT = Math.max(45, 110 - (3 - boss.hp) * 25);
+    projectiles.push({ x: boss.x + boss.w / 2 - 5, y: boss.y + boss.h, w: 10, h: 10, vx: 0, vy: 4.5, type: "boss", owner: null });
+  }
+  for (const p of players) {
+    if (!overlaps(p, boss)) continue;
+    if (p.vy > 0 && p.y + p.h - boss.y < 20) {
+      // Stomp von oben
+      boss.hp--;
+      p.vy = -11; p.onGround = false;
+      if (boss.hp <= 0) { boss.active = false; winner = p; if (window.MusicPlayer) window.MusicPlayer.playVictory(); }
+    } else if (p.knockT <= 0) {
+      p.knock = (p.x + p.w / 2 < boss.x + boss.w / 2 ? -1 : 1) * 10;
+      p.knockT = 20; p.vy = -7; p.onGround = false;
+    }
+  }
 }
 
 function collidePlayers() {
@@ -621,6 +665,29 @@ function draw() {
     }
   }
 
+  if (worldCfg.boss && boss.active) {
+    // Boss-Kopf
+    ctx.fillStyle = "#8f1414";
+    ctx.beginPath(); ctx.roundRect(boss.x, boss.y, boss.w, boss.h, 12); ctx.fill();
+    ctx.strokeStyle = "#3d0606"; ctx.lineWidth = 3; ctx.stroke();
+    // Hoerner
+    ctx.fillStyle = "#e8dcc0";
+    ctx.beginPath(); ctx.moveTo(boss.x + 6, boss.y + 4); ctx.lineTo(boss.x + 16, boss.y - 14); ctx.lineTo(boss.x + 22, boss.y + 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(boss.x + boss.w - 22, boss.y + 4); ctx.lineTo(boss.x + boss.w - 16, boss.y - 14); ctx.lineTo(boss.x + boss.w - 6, boss.y + 4); ctx.closePath(); ctx.fill();
+    // Augen
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ff2222";
+    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 3.5, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 3.5, 0, Math.PI * 2); ctx.fill();
+    // Mund
+    ctx.fillStyle = "#3d0606";
+    ctx.beginPath(); ctx.roundRect(boss.x + 18, boss.y + 38, boss.w - 36, 8, 4); ctx.fill();
+    // HP
+    ctx.fillStyle = "#ff5555"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
+    ctx.fillText("BOSS " + "♥".repeat(Math.max(0, boss.hp)), 12, 44);
+    ctx.textAlign = "center";
+  }
+
   for (const p of players) drawPlayer(p, p.img, p.color);
 
   // HUD
@@ -721,12 +788,12 @@ function draw() {
       } else {
         bestStr = "Bestzeit: " + best.toFixed(1) + " s";
       }
-      ctx.fillText("GESCHAFFT!", W / 2, H / 2 - 10);
+      ctx.fillText(worldCfg.boss ? "BOSS BESIEGT!" : "GESCHAFFT!", W / 2, H / 2 - 10);
       ctx.font = "22px Arial";
       ctx.fillText("Deine Zeit: " + secs1.toFixed(1) + " s - " + bestStr, W / 2, H / 2 + 34);
       ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 64);
     } else {
-      ctx.fillText(winner.label + " gewinnt!", W / 2, H / 2 - 10);
+      ctx.fillText(worldCfg.boss ? "BOSS BESIEGT!" : winner.label + " gewinnt!", W / 2, H / 2 - 10);
       ctx.font = "22px Arial";
       ctx.fillText("Zeit: " + tstr, W / 2, H / 2 + 34);
       ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 64);
@@ -829,7 +896,7 @@ function drawMenu() {
   ctx.fillText("WELT AUSWAEHLEN", W / 2, 92);
   ctx.font = "18px Arial";
   ctx.fillStyle = "#9fb2d8";
-  ctx.fillText("Welt waehlen (Taste 1-4 oder Klick)", W / 2, 124);
+  ctx.fillText("Welt waehlen (Taste 1-5 oder Klick)", W / 2, 124);
   // Spielerwahl 1-4
   playerBtns = [];
   ctx.font = "bold 16px Arial"; ctx.fillStyle = "#9fb2d8"; ctx.textAlign = "right";
@@ -847,16 +914,17 @@ function drawMenu() {
   ctx.font = "13px Arial"; ctx.fillStyle = "#9fb2d8";
   ctx.fillText("1 Spieler = gegen die Zeit", W / 2, 186);
 
-  const cw = 200, ch = 255, gap = 20;
-  const x0 = (W - (4 * cw + 3 * gap)) / 2, y0 = 200;
-  for (let n = 1; n <= 4; n++) {
+  const cw = 168, ch = 255, gap = 16;
+  const x0 = (W - (5 * cw + 4 * gap)) / 2, y0 = 200;
+  for (let n = 1; n <= 5; n++) {
     const x = x0 + (n - 1) * (cw + gap), y = y0;
     menuCards.push({ x: x, y: y, w: cw, h: ch, n: n });
     const g = ctx.createLinearGradient(0, y, 0, y + ch);
     if (n === 1) { g.addColorStop(0, "#8fd45e"); g.addColorStop(1, "#2e6b1e"); }       // Natur
     else if (n === 2) { g.addColorStop(0, "#ff9a3d"); g.addColorStop(1, "#7a1f12"); }  // Vulkan
     else if (n === 3) { g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#4a8fd0"); }  // Eis
-    else { g.addColorStop(0, "#ffe6a3"); g.addColorStop(1, "#c98f2e"); }               // Wueste
+    else if (n === 4) { g.addColorStop(0, "#ffe6a3"); g.addColorStop(1, "#c98f2e"); }        // Wueste
+    else { g.addColorStop(0, "#5a0d0d"); g.addColorStop(1, "#1a0202"); }                     // Boss
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.fill();
     ctx.lineWidth = n === 2 ? 4 : 2;
@@ -902,10 +970,10 @@ function drawMenu() {
     ctx.font = "bold 44px Arial";
     ctx.fillText(String(n), x + cw / 2, y + ch - 78);
     ctx.font = "bold 22px Arial";
-    ctx.fillText("WELT " + n, x + cw / 2, y + ch - 44);
+    ctx.fillText(n === 5 ? "BOSS" : "WELT " + n, x + cw / 2, y + ch - 44);
 
     // Welt 2: spielbar-Badge
-    if (n >= 1 && n <= 4) {
+    if (n >= 1 && n <= 5) {
       ctx.fillStyle = "#1c7a2d";
       ctx.beginPath(); ctx.roundRect(x + cw / 2 - 62, y + ch - 32, 124, 24, 12); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = "bold 14px Arial";
@@ -967,6 +1035,7 @@ function loop() {
     }
     collidePlayers();
     updateProjectiles();
+    if (worldCfg.boss) updateBoss();
   }
   if (gameState === "menu") drawMenu(); else draw();
   requestAnimationFrame(loop);
