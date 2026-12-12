@@ -44,7 +44,7 @@ let worldCfg = { moving: true, wood: false, bg: "background/volcano.svg" };
 let storm = { active: false, x: 0, y: 0, r: 36, tx: 0, ty: 0, next: 400 };
 let pauseBtn = { x: W - 100, y: 8, w: 92, h: 26 };
 let pauseUi = null;
-let boss = { active: false, hp: 3, x: 0, y: 0, w: 110, h: 72, vx: 2, shootT: 90 };
+let boss = { active: false, hp: 3, x: 0, y: 0, w: 130, h: 78, vx: 2, shootT: 90 };
 let introT = 0;
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
@@ -192,7 +192,7 @@ function reset() {
   generateLevel();
   bow.active = numPlayers > 1 || !!worldCfg.boss; // Bogen/Kanone nur im Mehrspieler- oder Boss-Modus
   if (worldCfg.boss) flag = { x: -100, y: -100, w: 34, h: 70 }; // im Boss-Level zaehlt nur der Boss
-  boss.active = !!worldCfg.boss; boss.hp = 3; boss.x = W / 2 - 55; boss.y = 80; boss.vx = 2; boss.shootT = 90;
+  boss.active = !!worldCfg.boss; boss.hp = 3; boss.x = W / 2 - 65; boss.y = 74; boss.vx = 2; boss.shootT = 90;
   setupPlayers(numPlayers);
   winner = null;
   keysDown = {};
@@ -660,56 +660,71 @@ function draw() {
   }
 
   if (worldCfg.boss && boss.active) {
-    // Boss als Roboter-Bestie (Boeser KI Hades) - Metallpanzer, leuchtende Augen, Kiefer
+    // Boss als Roboter-Bestie (Boeser KI Hades) - Maschinenwesen mit Panzer, Kiefer, Glühauge
     const bx = boss.x, by = boss.y, bw = boss.w, bh = boss.h;
     const metal = ctx.createLinearGradient(0, by, 0, by + bh);
-    metal.addColorStop(0, "#aab3bf"); metal.addColorStop(0.5, "#707a88"); metal.addColorStop(1, "#3d434e");
-    const step = Math.sin(frame * 0.2) * 3;
-    // Schwanz
-    ctx.strokeStyle = "#565f6c"; ctx.lineWidth = 7; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(bx + 8, by + bh * 0.35); ctx.quadraticCurveTo(bx - 22, by + 10 + step, bx - 34, by - 6 + step); ctx.stroke();
-    ctx.fillStyle = "#ff3333";
-    ctx.beginPath(); ctx.arc(bx - 34, by - 6 + step, 4, 0, Math.PI * 2); ctx.fill();
-    // Beine (4, animiert)
-    ctx.strokeStyle = "#4a525e"; ctx.lineWidth = 8;
-    const legX = [bx + 20, bx + 42, bx + 68, bx + 90];
+    metal.addColorStop(0, "#b8c1cd"); metal.addColorStop(0.45, "#7d8794"); metal.addColorStop(1, "#39404b");
+    const dark = "#23272e";
+    const step = Math.sin(frame * 0.18) * 4;
+    // Schwanz mit Energiekern
+    ctx.strokeStyle = "#4a525e"; ctx.lineWidth = 8; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(bx + 6, by + bh * 0.3); ctx.quadraticCurveTo(bx - 26, by + 6 + step, bx - 42, by - 10 + step); ctx.stroke();
+    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#881111";
+    ctx.beginPath(); ctx.arc(bx - 42, by - 10 + step, 5, 0, Math.PI * 2); ctx.fill();
+    // Rueckenplatten
+    ctx.fillStyle = "#565f6c";
+    for (let i = 0; i < 4; i++) {
+      const px = bx + 14 + i * 22;
+      ctx.beginPath(); ctx.moveTo(px, by + 6); ctx.lineTo(px + 8, by - 12 - (i % 2) * 4); ctx.lineTo(px + 16, by + 6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    // Beine mit Gelenken (4, animiert)
+    ctx.strokeStyle = "#3d434e"; ctx.lineWidth = 9; ctx.lineCap = "round";
+    const legX = [bx + 22, bx + 48, bx + 78, bx + 104];
     for (let li = 0; li < 4; li++) {
       const sw = (li % 2 === 0 ? step : -step);
-      ctx.beginPath(); ctx.moveTo(legX[li], by + bh - 18); ctx.lineTo(legX[li] + sw, by + bh + 8); ctx.stroke();
+      const kneeX = legX[li] + sw * 0.5, kneeY = by + bh - 4;
+      ctx.beginPath(); ctx.moveTo(legX[li], by + bh - 20); ctx.lineTo(kneeX, kneeY); ctx.lineTo(legX[li] + sw, by + bh + 10); ctx.stroke();
+      ctx.fillStyle = "#6b7480";
+      ctx.beginPath(); ctx.arc(kneeX, kneeY, 4, 0, Math.PI * 2); ctx.fill();
     }
-    // Panzer-Koerper
+    // Panzer-Koerper (langgezogen)
     ctx.fillStyle = metal;
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh - 12, 14); ctx.fill();
-    ctx.strokeStyle = "#23272e"; ctx.lineWidth = 3; ctx.stroke();
-    // Panzerplatten-Linien + Nieten
-    ctx.strokeStyle = "rgba(35,39,46,0.6)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(bx + bw * 0.33, by + 4); ctx.lineTo(bx + bw * 0.33, by + bh - 16); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(bx + bw * 0.66, by + 4); ctx.lineTo(bx + bw * 0.66, by + bh - 16); ctx.stroke();
-    ctx.fillStyle = "#23272e";
-    for (const nx of [bx + 8, bx + bw - 8]) for (const ny of [by + 8, by + bh - 22]) { ctx.beginPath(); ctx.arc(nx, ny, 2.5, 0, Math.PI * 2); ctx.fill(); }
-    // Kopf mit Kiefer (rechts)
+    ctx.beginPath(); ctx.roundRect(bx, by + 4, bw - 30, bh - 16, 16); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.stroke();
+    // Segment-Linien + Nieten + Kern
+    ctx.strokeStyle = "rgba(35,39,46,0.55)"; ctx.lineWidth = 2;
+    for (const lx of [bx + 34, bx + 62, bx + 88]) { ctx.beginPath(); ctx.moveTo(lx, by + 8); ctx.lineTo(lx, by + bh - 16); ctx.stroke(); }
+    ctx.fillStyle = dark;
+    for (const nx of [bx + 8, bx + bw - 38]) for (const ny of [by + 12, by + bh - 20]) { ctx.beginPath(); ctx.arc(nx, ny, 2.5, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#33ccff" : "#1a7a99";
+    ctx.beginPath(); ctx.arc(bx + 48, by + bh / 2, 7, 0, Math.PI * 2); ctx.fill();
+    // Kopf (rechts, gross) mit aufgerissenem Maul
     ctx.fillStyle = metal;
-    ctx.beginPath(); ctx.roundRect(bx + bw - 34, by - 6, 44, 34, 8); ctx.fill();
-    ctx.strokeStyle = "#23272e"; ctx.lineWidth = 3; ctx.stroke();
-    // aufgerissener Kiefer
+    ctx.beginPath(); ctx.roundRect(bx + bw - 48, by - 10, 56, 42, 9); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 3; ctx.stroke();
+    // Unterkiefer (geoeffnet)
     ctx.fillStyle = "#5b6470";
-    ctx.beginPath(); ctx.moveTo(bx + bw - 30, by + 26); ctx.lineTo(bx + bw + 6, by + 34); ctx.lineTo(bx + bw - 26, by + 34); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = "#23272e"; ctx.lineWidth = 2; ctx.stroke();
-    // Zaehne
+    ctx.beginPath(); ctx.moveTo(bx + bw - 44, by + 30); ctx.lineTo(bx + bw + 10, by + 44); ctx.lineTo(bx + bw - 40, by + 42); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+    // Zaehne oben + unten
     ctx.fillStyle = "#e8e4d8";
-    for (let t = 0; t < 3; t++) {
-      ctx.beginPath(); ctx.moveTo(bx + bw - 24 + t * 9, by + 26); ctx.lineTo(bx + bw - 21 + t * 9, by + 32); ctx.lineTo(bx + bw - 18 + t * 9, by + 26); ctx.closePath(); ctx.fill();
+    for (let t = 0; t < 4; t++) {
+      ctx.beginPath(); ctx.moveTo(bx + bw - 40 + t * 11, by + 28); ctx.lineTo(bx + bw - 36 + t * 11, by + 35); ctx.lineTo(bx + bw - 32 + t * 11, by + 28); ctx.closePath(); ctx.fill();
     }
-    // glühende rote Augen
-    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#ff8866";
-    ctx.beginPath(); ctx.arc(bx + bw - 18, by + 6, 6, 0, Math.PI * 2); ctx.fill();
+    for (let t = 0; t < 3; t++) {
+      ctx.beginPath(); ctx.moveTo(bx + bw - 34 + t * 12, by + 41); ctx.lineTo(bx + bw - 31 + t * 12, by + 35); ctx.lineTo(bx + bw - 28 + t * 12, by + 41); ctx.closePath(); ctx.fill();
+    }
+    // glühendes Auge
+    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#ff9977";
+    ctx.beginPath(); ctx.arc(bx + bw - 24, by + 4, 7, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#fff";
-    ctx.beginPath(); ctx.arc(bx + bw - 18, by + 6, 2.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + bw - 24, by + 4, 2.5, 0, Math.PI * 2); ctx.fill();
     // Antenne
     ctx.strokeStyle = "#888"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.moveTo(bx + bw * 0.5, by); ctx.lineTo(bx + bw * 0.5, by - 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + bw - 30, by - 10); ctx.lineTo(bx + bw - 26, by - 22); ctx.stroke();
     ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#881111";
-    ctx.beginPath(); ctx.arc(bx + bw * 0.5, by - 15, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx + bw - 26, by - 24, 4, 0, Math.PI * 2); ctx.fill();
     // HP + Leben
     ctx.fillStyle = "#ff5555"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
     ctx.fillText("BOSS " + "♥".repeat(Math.max(0, boss.hp)), 12, 44);
