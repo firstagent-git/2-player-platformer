@@ -37,8 +37,6 @@
     <rect x="440" y="170" width="80" height="330" fill="url(#wall)" stroke="#8d8474" stroke-width="2"/>
     <path d="M430 170 L480 80 L530 170 Z" fill="url(#roof)" stroke="#22385e" stroke-width="2"/>
     <!-- Fahne auf dem Hauptturm -->
-    <line x1="480" y1="80" x2="480" y2="52" stroke="#5d4a33" stroke-width="3"/>
-    <rect x="480" y="52" width="26" height="16" fill="#d33" stroke="#8d1f1f" stroke-width="1"/>
     <!-- Kurtine / Mauer -->
     <rect x="380" y="300" width="200" height="200" fill="url(#wall)" stroke="#8d8474" stroke-width="2"/>
     <!-- Zinnen -->
