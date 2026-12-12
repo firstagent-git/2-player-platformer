@@ -91,13 +91,15 @@ function generateLevel() {
   if (worldCfg.boss) {
     platforms = [
       { x: 0, y: GROUND_Y, w: W, h: 40 },
-      { x: 80, y: 430, w: 140, h: 22 }, { x: 300, y: 350, w: 140, h: 22 },
-      { x: 520, y: 270, w: 140, h: 22 }, { x: 740, y: 430, w: 140, h: 22 },
-      { x: 400, y: 190, w: 160, h: 22 }
+      { x: 50, y: 445, w: 120, h: 22 }, { x: 230, y: 375, w: 120, h: 22 },
+      { x: 410, y: 305, w: 120, h: 22 }, { x: 590, y: 375, w: 120, h: 22 },
+      { x: 770, y: 445, w: 120, h: 22 },
+      { x: 140, y: 250, w: 120, h: 22 }, { x: 680, y: 250, w: 120, h: 22 },
+      { x: 400, y: 180, w: 160, h: 22 }
     ];
     for (let i = 0; i < platforms.length; i++) { platforms[i].crumbly = false; platforms[i].state = "solid"; platforms[i].standT = 0; platforms[i].respawn = 0; platforms[i].slippery = false; }
     flag = { x: -100, y: -100, w: 34, h: 70 };
-    sun = { x: 163, y: 142, w: SUN_W, h: SUN_H };
+    sun = { x: 400 + 80 - SUN_W / 2, y: 180 - SUN_H - 2, w: SUN_W, h: SUN_H }; // Sonne auf der obersten Plattform
     bow = { x: W / 2, y: 130, r: 18, active: true };
     return;
   }
