@@ -45,6 +45,7 @@ let storm = { active: false, x: 0, y: 0, r: 36, tx: 0, ty: 0, next: 400 };
 let pauseBtn = { x: W - 100, y: 8, w: 92, h: 26 };
 let pauseUi = null;
 let boss = { active: false, hp: 3, x: 0, y: 0, w: 70, h: 50, vx: 2, shootT: 90 };
+let introT = 0;
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
 // ---------- Grafiken (eigene Dateien) ----------
@@ -248,6 +249,7 @@ function selectWorld(n) {
     bgImg.src = worldCfg.bg;
     gameState = "playing";
     reset();
+    if (n === 5) introT = 200; // Boss-Intro ca. 3,3 Sekunden
   } else { menuHint = "Welt " + n + " ist noch offen!"; menuHintT = 150; }
 }
 
@@ -748,6 +750,32 @@ function draw() {
   ctx.fillStyle = "#fff";
   ctx.fillText(tstr, W / 2, 27);
 
+  if (worldCfg.boss && introT > 0) {
+    ctx.fillStyle = "rgba(8,0,0,0.93)"; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = "center";
+    // Roboter-Kopf
+    ctx.strokeStyle = "#999"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(W / 2, H / 2 - 118); ctx.lineTo(W / 2, H / 2 - 138); ctx.stroke();
+    ctx.fillStyle = "#ff3333";
+    ctx.beginPath(); ctx.arc(W / 2, H / 2 - 142, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#666";
+    ctx.beginPath(); ctx.roundRect(W / 2 - 50, H / 2 - 118, 100, 76, 12); ctx.fill();
+    ctx.strokeStyle = "#aaa"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#ff3333";
+    ctx.beginPath(); ctx.arc(W / 2 - 20, H / 2 - 88, 9, 0, Math.PI * 2); ctx.arc(W / 2 + 20, H / 2 - 88, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#222";
+    ctx.fillRect(W / 2 - 30, H / 2 - 62, 60, 10);
+    // Name
+    ctx.fillStyle = "#ff3333"; ctx.font = "bold 52px Arial";
+    ctx.fillText("B\u00d6SER KI HADES", W / 2, H / 2 + 6);
+    ctx.fillStyle = "#ccc"; ctx.font = "26px Arial";
+    ctx.fillText("Ein Roboter", W / 2, H / 2 + 44);
+    if (Math.floor(frame / 20) % 2 === 0) {
+      ctx.fillStyle = "#ffd21f"; ctx.font = "bold 20px Arial";
+      ctx.fillText("GET READY ...", W / 2, H / 2 + 86);
+    }
+  }
+
   if (gameState === "paused") {
     pauseUi = {
       resume: { x: W / 2 - 170, y: H / 2 - 6, w: 155, h: 46 },
@@ -1001,7 +1029,8 @@ function drawMenu() {
 function loop() {
   frame++;
   if (menuHintT > 0) menuHintT--;
-  if (gameState === "playing" && !winner) {
+  if (gameState === "playing" && worldCfg.boss && introT > 0) introT--;
+  if (gameState === "playing" && !winner && !(worldCfg.boss && introT > 0)) {
     levelTime++;
     if (worldCfg.sand) {
       if (!storm.active) {
