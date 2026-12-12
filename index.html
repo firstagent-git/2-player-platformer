@@ -174,7 +174,7 @@ function generateLevel() {
 
 // ---------- Spieler ----------
 function makePlayer(x, keys, facing, weapon) {
-  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0, weapon: weapon, standPl: null };
+  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0, weapon: weapon, standPl: null, hp: 3 };
 }
 
 let players = [], winner, keysDown, numPlayers = 2, playerBtns = [], curWorld = 2;
@@ -276,8 +276,9 @@ function circleRect(cx, cy, r, rect) {
 }
 
 function tryShoot(p) {
-  if (p.arrows <= 0 || p.cooldown > 0 || winner) return;
-  p.arrows--;
+  const infinite = worldCfg.boss && p.weapon === "arrow";
+  if ((p.arrows <= 0 && !infinite) || p.cooldown > 0 || winner) return;
+  if (!infinite) p.arrows--;
   p.cooldown = SHOT_COOLDOWN;
   const isCannon = p.weapon === "cannon";
   const pw = isCannon ? 12 : 14, ph = isCannon ? 12 : 4;
@@ -302,6 +303,10 @@ function updateProjectiles() {
           target.knockT = 12;
           target.onGround = false;
           dead = true;
+          if (worldCfg.boss) {
+            target.hp--;
+            if (target.hp <= 0) { target.x = target.spawnX; target.y = target.spawnY; target.vx = 0; target.vy = 0; target.hp = 3; target.knock = 0; target.knockT = 0; }
+          }
           break;
         }
       }
@@ -417,6 +422,8 @@ function updateBoss() {
     } else if (p.knockT <= 0) {
       p.knock = (p.x + p.w / 2 < boss.x + boss.w / 2 ? -1 : 1) * 10;
       p.knockT = 20; p.vy = -7; p.onGround = false;
+      p.hp--;
+      if (p.hp <= 0) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.hp = 3; p.knock = 0; p.knockT = 0; }
     }
   }
 }
@@ -689,6 +696,11 @@ function draw() {
     // HP
     ctx.fillStyle = "#ff5555"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
     ctx.fillText("BOSS " + "♥".repeat(Math.max(0, boss.hp)), 12, 44);
+    ctx.font = "bold 15px Arial";
+    players.forEach((pl, i) => {
+      ctx.fillStyle = pl.color;
+      ctx.fillText("P" + (i + 1) + " " + "♥".repeat(Math.max(0, pl.hp)), 12, 64 + i * 20);
+    });
     ctx.textAlign = "center";
   }
 
@@ -699,7 +711,7 @@ function draw() {
   players.forEach((p, i) => {
     if (p.arrows > 0) {
       ctx.fillStyle = p.color; ctx.textAlign = i % 2 === 0 ? "left" : "right";
-      ctx.fillText((i + 1) + ": " + p.arrows + (p.weapon === "arrow" ? " Pfeile" : " Kugeln"), i % 2 === 0 ? 12 : W - 12, 24 + Math.floor(i / 2) * 20);
+      ctx.fillText((i + 1) + ": " + (worldCfg.boss && p.weapon === "arrow" ? "∞" : p.arrows) + (p.weapon === "arrow" ? " Pfeile" : " Kugeln"), i % 2 === 0 ? 12 : W - 12, 24 + Math.floor(i / 2) * 20);
     }
   });
 
