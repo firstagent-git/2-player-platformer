@@ -358,46 +358,21 @@ function collidePlayers() {
 // ---------- Zeichnen ----------
 function drawPlatform(pl) {
   if (worldCfg.wood) {
-    // Holzplattform: realistischer mit Farbverlauf, Maserung, Astloechern und Kanten
+    // Holzplattform: schlicht mit Farbverlauf und dezenten Bretter-Flaechen (keine Striche/Punkte)
     const grad = ctx.createLinearGradient(0, pl.y, 0, pl.y + pl.h);
     grad.addColorStop(0, "#b5824a");
     grad.addColorStop(0.5, "#9c6b33");
     grad.addColorStop(1, "#6f4520");
     ctx.fillStyle = grad;
     ctx.beginPath(); ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 5); ctx.fill();
-    ctx.strokeStyle = "#4a2e10"; ctx.lineWidth = 2; ctx.stroke();
 
-    // Bretter mit leicht unterschiedlicher Faerbung + Maserung
+    // Bretter als dezente Farb-Flaechen
     const plankW = 24;
     for (let bx = pl.x, pi = 0; bx < pl.x + pl.w - 2; bx += plankW, pi++) {
       const h = Math.sin(pl.y * 13.7 + pi * 7.3) * 43758.5; const f = h - Math.floor(h);
-      ctx.fillStyle = "rgba(" + (120 + Math.floor(f * 60)) + "," + (80 + Math.floor(f * 35)) + "," + (40 + Math.floor(f * 20)) + ",0.25)";
+      ctx.fillStyle = "rgba(" + (120 + Math.floor(f * 60)) + "," + (80 + Math.floor(f * 35)) + "," + (40 + Math.floor(f * 20)) + ",0.18)";
       ctx.fillRect(bx + 1, pl.y + 1, Math.min(plankW, pl.x + pl.w - bx) - 2, pl.h - 2);
-      // Maserung: geschwungene Linien
-      ctx.strokeStyle = "rgba(90,55,20,0.4)";
-      ctx.lineWidth = 1;
-      for (let gline = 0; gline < 2; gline++) {
-        ctx.beginPath();
-        for (let sx = 0; sx <= Math.min(plankW, pl.x + pl.w - bx) - 4; sx += 4) {
-          const gy = pl.y + 5 + gline * (pl.h - 10) / 2 + Math.sin(sx * 0.3 + pi * 2 + gline * 3) * 2;
-          if (sx === 0) ctx.moveTo(bx + 2 + sx, gy); else ctx.lineTo(bx + 2 + sx, gy);
-        }
-        ctx.stroke();
-      }
-      // Brett-Fuge
-      ctx.strokeStyle = "rgba(40,22,8,0.8)";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(bx, pl.y + 2); ctx.lineTo(bx, pl.y + pl.h - 2); ctx.stroke();
     }
-    // Astloch
-    ctx.fillStyle = "#3d2810";
-    ctx.beginPath(); ctx.ellipse(pl.x + pl.w * 0.7, pl.y + pl.h / 2, 3.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "rgba(60,35,12,0.6)";
-    ctx.beginPath(); ctx.ellipse(pl.x + pl.w * 0.7, pl.y + pl.h / 2, 5.5, 4, 0, 0, Math.PI * 2); ctx.stroke();
-    // Naegel
-    ctx.fillStyle = "#2e1c08";
-    ctx.beginPath(); ctx.arc(pl.x + 7, pl.y + 6, 2, 0, Math.PI * 2); ctx.arc(pl.x + pl.w - 7, pl.y + 6, 2, 0, Math.PI * 2);
-    ctx.arc(pl.x + 7, pl.y + pl.h - 6, 2, 0, Math.PI * 2); ctx.arc(pl.x + pl.w - 7, pl.y + pl.h - 6, 2, 0, Math.PI * 2); ctx.fill();
     // Kanten: oben Licht, unten Schatten
     ctx.fillStyle = "rgba(255,235,190,0.4)";
     ctx.fillRect(pl.x + 2, pl.y + 1, pl.w - 4, 3);
