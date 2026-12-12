@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a8d4f0"/>
+      <stop offset="0.7" stop-color="#dceefb"/>
+      <stop offset="1" stop-color="#f4faff"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="790" cy="80" r="42" fill="#fff8dc" opacity="0.9"/>
+  <!-- ferne Berge -->
+  <path d="M0 340 L140 190 L260 320 L400 170 L540 330 L680 210 L820 340 L960 260 L960 540 L0 540 Z" fill="#e8f2fb"/>
+  <path d="M140 190 L190 250 L120 260 Z" fill="#ffffff"/>
+  <path d="M400 170 L455 240 L350 250 Z" fill="#ffffff"/>
+  <path d="M680 210 L725 265 L635 270 Z" fill="#ffffff"/>
+  <!-- Schneehugel -->
+  <path d="M0 420 Q 240 360 480 415 T 960 405 L960 540 L0 540 Z" fill="#ffffff"/>
+  <path d="M0 470 Q 320 430 640 470 T 960 465 L960 540 L0 540 Z" fill="#f2f8ff"/>
+  <!-- Schneeflocken -->
+  <g fill="#ffffff" opacity="0.9">
+    <circle cx="80" cy="60" r="3"/><circle cx="200" cy="120" r="2.5"/><circle cx="330" cy="50" r="3"/>
+    <circle cx="470" cy="100" r="2"/><circle cx="600" cy="40" r="3"/><circle cx="720" cy="130" r="2.5"/>
+    <circle cx="880" cy="180" r="3"/><circle cx="150" cy="220" r="2"/><circle cx="540" cy="180" r="2.5"/>
+    <circle cx="260" cy="160" r="2"/><circle cx="850" cy="60" r="2"/><circle cx="390" cy="140" r="2"/>
+  </g>
+</svg>
