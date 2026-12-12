@@ -41,7 +41,8 @@ let menuHint = "";
 let menuHintT = 0;
 let menuCards = [];
 let worldCfg = { moving: true, wood: false, bg: "background/volcano.svg" };
-let wind = { active: false, dir: 1, t: 0, next: 300 };
+let storm = { active: false, x: 0, y: 0, r: 36, tx: 0, ty: 0, next: 400 };
+function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
 // ---------- Grafiken (eigene Dateien) ----------
 const spriteP1 = new Image();
@@ -177,6 +178,7 @@ function reset() {
   keysDown = {};
   projectiles = [];
   levelTime = 0;
+  storm.active = false; storm.next = rand(400, 700);
 }
 reset();
 
@@ -306,7 +308,6 @@ function updatePlayer(p) {
   } else {
     p.vx = inputVx * slideBoost;
   }
-  if (wind.active) p.vx += wind.dir * 0.18; // Windstoss schiebt zur Seite
   if (keysDown[p.keys.jump] && p.onGround) {
     p.vy = p.boost > 0 ? JUMP * 1.5 : JUMP;
     p.onGround = false;
@@ -589,21 +590,21 @@ function draw() {
   if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24); }
   if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Kugeln: " + p2.arrows + " (M)", W - 12, 24); }
 
-  // Windstoesse: Streifen + Anzeige
-  if (wind.active) {
-    ctx.strokeStyle = "rgba(255,255,255,0.5)";
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 14; i++) {
-      const wy = 40 + ((i * 67) % (H - 80));
-      const wx = ((i * 211 + frame * 9 * wind.dir) % (W + 120)) - 60;
-      const sx = wind.dir > 0 ? wx : wx - 60;
-      ctx.beginPath(); ctx.moveTo(sx, wy); ctx.lineTo(sx + 60 * wind.dir, wy); ctx.stroke();
+  // Sandsturm (nur Welt 4): grosse wirbelnde Sandwolke
+  if (worldCfg.sand && storm.active) {
+    for (let i = 3; i >= 1; i--) {
+      ctx.fillStyle = i === 3 ? "rgba(206,164,96,0.45)" : i === 2 ? "rgba(224,190,120,0.55)" : "rgba(240,214,156,0.7)";
+      ctx.beginPath();
+      ctx.arc(storm.x, storm.y, storm.r * i / 3, frame * 0.06 * i, frame * 0.06 * i + Math.PI * 1.4);
+      ctx.fill();
     }
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.beginPath(); ctx.roundRect(W - 150, 40, 138, 26, 8); ctx.fill();
-    ctx.fillStyle = "#bfe3ff"; ctx.font = "bold 16px Arial"; ctx.textAlign = "right";
-    ctx.fillText("WIND " + (wind.dir > 0 ? ">>" : "<<"), W - 24, 58);
-    ctx.textAlign = "center";
+    ctx.fillStyle = "rgba(190,150,80,0.8)";
+    for (let i = 0; i < 6; i++) {
+      const a = frame * 0.08 + i * 1.1;
+      ctx.beginPath();
+      ctx.arc(storm.x + Math.cos(a) * storm.r * 0.55, storm.y + Math.sin(a) * storm.r * 0.55, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   // Zeitanzeige oben in der Mitte
@@ -826,11 +827,37 @@ function loop() {
   if (menuHintT > 0) menuHintT--;
   if (gameState === "playing" && !winner) {
     levelTime++;
-    if (wind.active) { wind.t--; if (wind.t <= 0) wind.active = false; }
-    else { wind.next--; if (wind.next <= 0) { wind.active = true; wind.dir = Math.random() < 0.5 ? -1 : 1; wind.t = rand(120, 200); wind.next = rand(420, 780); } }
+    if (worldCfg.sand) {
+      if (!storm.active) {
+        storm.next--;
+        if (storm.next <= 0) {
+          storm.active = true; storm.r = 36;
+          storm.x = Math.random() < 0.5 ? -storm.r : W + storm.r;
+          storm.y = rand(60, H - 80);
+          newStormTarget();
+          storm.next = rand(700, 1100);
+        }
+      } else {
+        const dx = storm.tx - storm.x, dy = storm.ty - storm.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 12) newStormTarget();
+        else { storm.x += dx / d * 2.4; storm.y += dy / d * 2.4; }
+        if (storm.x < -storm.r - 40 || storm.x > W + storm.r + 40 || storm.y < -storm.r - 40 || storm.y > H + storm.r + 40) storm.active = false;
+      }
+    }
     updatePlatforms();
     updatePlayer(p1);
     updatePlayer(p2);
+    if (worldCfg.sand && storm.active) {
+      const s = { x: storm.x - storm.r, y: storm.y - storm.r, w: storm.r * 2, h: storm.r * 2 };
+      for (const p of [p1, p2]) {
+        if (p.knockT <= 0 && overlaps(p, s)) {
+          p.knock = (p.x + p.w / 2 < storm.x ? -1 : 1) * 15;
+          p.knockT = 26;
+          p.vy = -12;
+        }
+      }
+    }
     collidePlayers();
     updateProjectiles();
   }
