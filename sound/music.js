@@ -19,6 +19,13 @@ window.GAME_MUSIC = {
   ]
 };
 
+// Eigener, original komponierter Sieges-Fanfare (kein geschuetztes Material)
+window.VICTORY_SONG = [
+  [523.25, 0.4], [659.25, 0.4], [783.99, 0.4], [1046.50, 0.8],
+  [880.00, 0.4], [1046.50, 1.2], [0, 0.4],
+  [783.99, 0.4], [880.00, 0.4], [1046.50, 0.4], [1318.51, 1.4]
+];
+
 window.MusicPlayer = {
   ctx: null, playing: false, timer: null, idx: 0, bassIdx: 0, nextTime: 0,
   start: function () {
@@ -35,6 +42,18 @@ window.MusicPlayer = {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
   },
   toggle: function () { this.playing ? this.stop() : this.start(); },
+  playVictory: function () {
+    this.stop();
+    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    this.ctx.resume();
+    let t = this.ctx.currentTime + 0.05;
+    const beat = 60 / 132;
+    for (const n of window.VICTORY_SONG) {
+      const dur = beat * n[1];
+      if (n[0] > 0) this.playNote(n[0], t, dur, 0.22, "square");
+      t += dur;
+    }
+  },
   schedule: function () {
     if (!this.playing) return;
     const m = window.GAME_MUSIC;
