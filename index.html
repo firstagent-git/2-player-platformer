@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 2x Sprunghoehe, Pfeil+Bogen = 3 Schuss, P = Musik an/aus</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 2x Sprunghoehe, Kanone = 3 Kugeln, P = Musik an/aus</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -183,7 +183,7 @@ function tryShoot(p) {
   if (p.arrows <= 0 || p.cooldown > 0 || winner) return;
   p.arrows--;
   p.cooldown = SHOT_COOLDOWN;
-  projectiles.push({ x: p.x + p.w / 2 + p.facing * 16 - 7, y: p.y + 12, w: 14, h: 4, vx: p.facing * ARROW_SPEED, owner: p });
+  projectiles.push({ x: p.x + p.w / 2 + p.facing * 16 - 6, y: p.y + 10, w: 12, h: 12, vx: p.facing * ARROW_SPEED, owner: p });
 }
 
 function updateProjectiles() {
@@ -195,9 +195,9 @@ function updateProjectiles() {
       const target = pr.owner === p1 ? p2 : p1;
       if (overlaps(pr, target)) {
         const dir = pr.vx > 0 ? 1 : -1;
-        target.knock = dir * 7;
+        target.knock = dir * 9;
         target.knockT = 12;
-        target.vy = -7;
+        target.vy = -8;
         target.onGround = false;
         dead = true;
       }
@@ -365,7 +365,7 @@ function draw() {
   for (const pl of platforms) drawPlatform(pl);
 
   drawSun(sun.x + sun.w / 2, sun.y + sun.h / 2, sun.w / 2);
-  if (bow.active) drawBowPickup(bow.x, bow.y);
+  if (bow.active) drawCannonPickup(bow.x, bow.y);
 
   // Fahne oben in der Mitte
   ctx.strokeStyle = "#333";
@@ -380,21 +380,14 @@ function draw() {
   }
   ctx.strokeStyle = "#333"; ctx.lineWidth = 1; ctx.strokeRect(flag.x, flag.y, cell * 4, cell * 3);
 
-  // Projektile
-  ctx.strokeStyle = "#7a4a21";
-  ctx.fillStyle = "#7a4a21";
-  ctx.lineWidth = 2;
+  // Projektile (Kanonenkugeln)
   for (const pr of projectiles) {
-    const dir = pr.vx > 0 ? 1 : -1;
-    ctx.beginPath();
-    ctx.moveTo(pr.x - dir * 4, pr.y + pr.h / 2);
-    ctx.lineTo(pr.x + pr.w - dir * 2, pr.y + pr.h / 2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(pr.x + pr.w + dir * 2, pr.y + pr.h / 2);
-    ctx.lineTo(pr.x + pr.w - dir * 6, pr.y + pr.h / 2 - 4);
-    ctx.lineTo(pr.x + pr.w - dir * 6, pr.y + pr.h / 2 + 4);
-    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#2b2b2b";
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(pr.x + pr.w / 2, pr.y + pr.h / 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#666";
+    ctx.beginPath(); ctx.arc(pr.x + pr.w / 2 - 2, pr.y + pr.h / 2 - 2, 2, 0, Math.PI * 2); ctx.fill();
   }
 
   drawPlayer(p1, spriteP1, "#2266cc");
@@ -402,8 +395,8 @@ function draw() {
 
   // HUD
   ctx.font = "bold 16px Arial";
-  if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24); }
-  if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Pfeile: " + p2.arrows + " (M)", W - 12, 24); }
+  if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Kugeln: " + p1.arrows + " (F)", 12, 24); }
+  if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Kugeln: " + p2.arrows + " (M)", W - 12, 24); }
 
   if (winner) {
     ctx.fillStyle = "rgba(0,0,0,0.55)";
@@ -418,19 +411,18 @@ function draw() {
   }
 }
 
-function drawBowPickup(x, y) {
-  ctx.strokeStyle = "#7a4a21";
-  ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(x - 3, y, 11, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+function drawCannonPickup(x, y) {
+  // Kanonenrohr
+  ctx.fillStyle = "#3a3a3a";
+  ctx.strokeStyle = "#111";
   ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(x - 3, y - 11); ctx.lineTo(x - 3, y + 11); ctx.stroke();
-  ctx.strokeStyle = "#333";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 9, y); ctx.stroke();
-  ctx.fillStyle = "#333";
-  ctx.beginPath();
-  ctx.moveTo(x + 12, y); ctx.lineTo(x + 5, y - 4); ctx.lineTo(x + 5, y + 4);
-  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.roundRect(x - 12, y - 5, 22, 8, 3); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + 10, y - 1, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Rad
+  ctx.fillStyle = "#7a4a21";
+  ctx.beginPath(); ctx.arc(x - 4, y + 7, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#3a3a3a";
+  ctx.beginPath(); ctx.arc(x - 4, y + 7, 2, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawPlayer(p, img, fallbackColor) {
