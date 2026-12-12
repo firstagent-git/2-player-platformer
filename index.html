@@ -88,21 +88,6 @@ function canReach(a, b) {
 }
 
 function generateLevel() {
-  if (worldCfg.boss) {
-    platforms = [
-      { x: 0, y: GROUND_Y, w: W, h: 40 },
-      { x: 50, y: 445, w: 120, h: 22 }, { x: 230, y: 375, w: 120, h: 22 },
-      { x: 410, y: 305, w: 120, h: 22 }, { x: 590, y: 375, w: 120, h: 22 },
-      { x: 770, y: 445, w: 120, h: 22 },
-      { x: 140, y: 250, w: 120, h: 22 }, { x: 680, y: 250, w: 120, h: 22 },
-      { x: 400, y: 180, w: 160, h: 22 }
-    ];
-    for (let i = 0; i < platforms.length; i++) { platforms[i].crumbly = false; platforms[i].state = "solid"; platforms[i].standT = 0; platforms[i].respawn = 0; platforms[i].slippery = false; }
-    flag = { x: -100, y: -100, w: 34, h: 70 };
-    sun = { x: 400 + 80 - SUN_W / 2, y: 180 - SUN_H - 2, w: SUN_W, h: SUN_H }; // Sonne auf der obersten Plattform
-    bow = { x: W / 2, y: 130, r: 18, active: true };
-    return;
-  }
   for (let attempt = 0; attempt < 300; attempt++) {
     const ground = { x: 0, y: GROUND_Y, w: W, h: 40 };
     const flagPlat = { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 };
@@ -206,6 +191,7 @@ function setupPlayers(n) {
 function reset() {
   generateLevel();
   bow.active = numPlayers > 1 || !!worldCfg.boss; // Bogen/Kanone nur im Mehrspieler- oder Boss-Modus
+  if (worldCfg.boss) flag = { x: -100, y: -100, w: 34, h: 70 }; // im Boss-Level zaehlt nur der Boss
   boss.active = !!worldCfg.boss; boss.hp = 3; boss.x = W / 2 - 35; boss.y = 90; boss.vx = 2; boss.shootT = 90;
   setupPlayers(numPlayers);
   winner = null;
