@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, Q/U = Rutschen, P = Musik an/aus, ESC = Menue</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, P = Musik an/aus, ESC = Menue</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -172,8 +172,8 @@ function makePlayer(x, keys, facing, weapon) {
 let p1, p2, winner, keysDown;
 function reset() {
   generateLevel();
-  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f", slide: "q" }, 1, "arrow");
-  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m", slide: "u" }, -1, "cannon");
+  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1, "arrow");
+  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1, "cannon");
   winner = null;
   keysDown = {};
   projectiles = [];
@@ -297,16 +297,14 @@ function updatePlayer(p) {
   let inputVx = 0;
   if (keysDown[p.keys.left]) { inputVx = -speed; p.facing = -1; }
   if (keysDown[p.keys.right]) { inputVx = speed; p.facing = 1; }
-  p.sliding = keysDown[p.keys.slide] && p.onGround && p.knockT <= 0;
-  const slideBoost = p.sliding ? 1.7 : 1;
   if (p.knockT > 0) {
     p.vx = p.knock;
     p.knockT--;
   } else if (p.onGround && p.standPl && p.standPl.slippery) {
     // Eis: kein abruptes Stoppen, sondern leichtes Nachrutschen
-    p.vx = inputVx !== 0 ? inputVx * slideBoost : p.vx * 0.96;
+    p.vx = inputVx !== 0 ? inputVx : p.vx * 0.96;
   } else {
-    p.vx = inputVx * slideBoost;
+    p.vx = inputVx;
   }
   if (keysDown[p.keys.jump] && p.onGround) {
     p.vy = p.boost > 0 ? JUMP * 1.5 : JUMP;
@@ -582,8 +580,8 @@ function draw() {
     }
   }
 
-  drawPlayerW(p1, spriteP1, "#2266cc");
-  drawPlayerW(p2, spriteP2, "#cc2244");
+  drawPlayer(p1, spriteP1, "#2266cc");
+  drawPlayer(p2, spriteP2, "#cc2244");
 
   // HUD
   ctx.font = "bold 16px Arial";
@@ -672,17 +670,6 @@ function drawCannonPickup(x, y) {
   ctx.beginPath(); ctx.arc(x - 4, y + 7, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#3a3a3a";
   ctx.beginPath(); ctx.arc(x - 4, y + 7, 2, 0, Math.PI * 2); ctx.fill();
-}
-
-function drawPlayerW(p, img, fallbackColor) {
-  if (p.sliding) {
-    const oh = p.h, oy = p.y;
-    p.h = 13; p.y += oh - 13;
-    drawPlayer(p, img, fallbackColor);
-    p.h = oh; p.y = oy;
-  } else {
-    drawPlayer(p, img, fallbackColor);
-  }
 }
 
 function drawPlayer(p, img, fallbackColor) {
