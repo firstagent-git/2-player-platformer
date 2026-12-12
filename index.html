@@ -256,7 +256,7 @@ function updatePlayer(p) {
     bow.active = false;
     p.arrows = BOW_SHOTS;
   }
-  if (!winner && overlaps(p, flag)) winner = p;
+  if (!winner && overlaps(p, flag)) { winner = p; if (window.MusicPlayer) window.MusicPlayer.playVictory(); }
 }
 
 function collidePlayers() {
