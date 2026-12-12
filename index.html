@@ -138,15 +138,15 @@ function generateLevel() {
 }
 
 // ---------- Spieler ----------
-function makePlayer(x, keys, facing) {
-  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0 };
+function makePlayer(x, keys, facing, weapon) {
+  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0, weapon: weapon };
 }
 
 let p1, p2, winner, keysDown;
 function reset() {
   generateLevel();
-  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1);
-  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1);
+  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1, "arrow");
+  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1, "cannon");
   winner = null;
   keysDown = {};
   projectiles = [];
@@ -183,7 +183,10 @@ function tryShoot(p) {
   if (p.arrows <= 0 || p.cooldown > 0 || winner) return;
   p.arrows--;
   p.cooldown = SHOT_COOLDOWN;
-  projectiles.push({ x: p.x + p.w / 2 + p.facing * 16 - 6, y: p.y + 10, w: 12, h: 12, vx: p.facing * ARROW_SPEED, owner: p });
+  const isCannon = p.weapon === "cannon";
+  const pw = isCannon ? 12 : 14, ph = isCannon ? 12 : 4;
+  const pox = isCannon ? -6 : -7, poy = isCannon ? 10 : 12;
+  projectiles.push({ x: p.x + p.w / 2 + p.facing * 16 + pox, y: p.y + poy, w: pw, h: ph, vx: p.facing * ARROW_SPEED, owner: p, type: p.weapon });
 }
 
 function updateProjectiles() {
@@ -195,9 +198,9 @@ function updateProjectiles() {
       const target = pr.owner === p1 ? p2 : p1;
       if (overlaps(pr, target)) {
         const dir = pr.vx > 0 ? 1 : -1;
-        target.knock = dir * 9;
+        if (pr.type === "cannon") { target.knock = dir * 9; target.vy = -8; }
+        else { target.knock = dir * 7; target.vy = -7; }
         target.knockT = 12;
-        target.vy = -8;
         target.onGround = false;
         dead = true;
       }
@@ -365,7 +368,7 @@ function draw() {
   for (const pl of platforms) drawPlatform(pl);
 
   drawSun(sun.x + sun.w / 2, sun.y + sun.h / 2, sun.w / 2);
-  if (bow.active) drawCannonPickup(bow.x, bow.y);
+  if (bow.active) { if (Math.floor(frame / 60) % 2 === 0) drawBowPickup(bow.x, bow.y); else drawCannonPickup(bow.x, bow.y); }
 
   // Fahne oben in der Mitte
   ctx.strokeStyle = "#333";
@@ -380,14 +383,30 @@ function draw() {
   }
   ctx.strokeStyle = "#333"; ctx.lineWidth = 1; ctx.strokeRect(flag.x, flag.y, cell * 4, cell * 3);
 
-  // Projektile (Kanonenkugeln)
+  // Projektile: Pfeil (Spieler 1) oder Kanonenkugel (Spieler 2)
   for (const pr of projectiles) {
-    ctx.fillStyle = "#2b2b2b";
-    ctx.strokeStyle = "#000";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(pr.x + pr.w / 2, pr.y + pr.h / 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#666";
-    ctx.beginPath(); ctx.arc(pr.x + pr.w / 2 - 2, pr.y + pr.h / 2 - 2, 2, 0, Math.PI * 2); ctx.fill();
+    if (pr.type === "cannon") {
+      ctx.fillStyle = "#2b2b2b";
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(pr.x + pr.w / 2, pr.y + pr.h / 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#666";
+      ctx.beginPath(); ctx.arc(pr.x + pr.w / 2 - 2, pr.y + pr.h / 2 - 2, 2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const dir = pr.vx > 0 ? 1 : -1;
+      ctx.strokeStyle = "#7a4a21";
+      ctx.fillStyle = "#7a4a21";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(pr.x - dir * 4, pr.y + pr.h / 2);
+      ctx.lineTo(pr.x + pr.w - dir * 2, pr.y + pr.h / 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(pr.x + pr.w + dir * 2, pr.y + pr.h / 2);
+      ctx.lineTo(pr.x + pr.w - dir * 6, pr.y + pr.h / 2 - 4);
+      ctx.lineTo(pr.x + pr.w - dir * 6, pr.y + pr.h / 2 + 4);
+      ctx.closePath(); ctx.fill();
+    }
   }
 
   drawPlayer(p1, spriteP1, "#2266cc");
@@ -395,7 +414,7 @@ function draw() {
 
   // HUD
   ctx.font = "bold 16px Arial";
-  if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Kugeln: " + p1.arrows + " (F)", 12, 24); }
+  if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24); }
   if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Kugeln: " + p2.arrows + " (M)", W - 12, 24); }
 
   if (winner) {
@@ -409,6 +428,21 @@ function draw() {
     ctx.font = "22px Arial";
     ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 34);
   }
+}
+
+function drawBowPickup(x, y) {
+  ctx.strokeStyle = "#7a4a21";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(x - 3, y, 11, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(x - 3, y - 11); ctx.lineTo(x - 3, y + 11); ctx.stroke();
+  ctx.strokeStyle = "#333";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 9, y); ctx.stroke();
+  ctx.fillStyle = "#333";
+  ctx.beginPath();
+  ctx.moveTo(x + 12, y); ctx.lineTo(x + 5, y - 4); ctx.lineTo(x + 5, y + 4);
+  ctx.closePath(); ctx.fill();
 }
 
 function drawCannonPickup(x, y) {
