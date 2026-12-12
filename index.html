@@ -126,6 +126,7 @@ function generateLevel() {
         }
       }
     }
+    for (let i = 0; i < plats.length; i++) { plats[i].crumbly = i >= 2; plats[i].state = "solid"; plats[i].standT = 0; plats[i].respawn = 0; }
     platforms = plats;
     flag = { x: flagPlat.x + flagPlat.w / 2 - 4, y: flagPlat.y - 70, w: 34, h: 70 };
     const iSun = randInt(0, chain.length - 1);
@@ -149,6 +150,7 @@ function generateLevel() {
     { x: 830, y: 320, w: 120, h: 22 }, { x: 780, y: 420, w: 150, h: 22 },
     { x: 860, y: 440, w: 90, h: 22 }, { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 }
   ];
+  for (let i = 0; i < platforms.length; i++) { platforms[i].crumbly = i >= 2 && i < platforms.length - 1; platforms[i].state = "solid"; platforms[i].standT = 0; platforms[i].respawn = 0; }
   flag = { x: W / 2 - 4, y: 30, w: 34, h: 70 };
   sun = { x: 163, y: 142, w: SUN_W, h: SUN_H };
   bow = { x: 480, y: 74, r: 18, active: true };
@@ -237,6 +239,16 @@ function updatePlatforms() {
     } else {
       pl.dx = 0;
     }
+    if (pl.crumbly) {
+      if (pl.state === "solid") {
+        const standing = (p1.standPl === pl && p1.onGround) || (p2.standPl === pl && p2.onGround);
+        pl.standT = standing ? pl.standT + 1 : 0;
+        if (pl.standT > 60) { pl.state = "gone"; pl.respawn = 60; pl.standT = 0; } // >1 Sekunde -> zerfaellt zu Staub
+      } else if (pl.state === "gone") {
+        pl.respawn--;
+        if (pl.respawn <= 0) { pl.state = "solid"; pl.standT = 0; } // nach 1 Sekunde wieder da
+      }
+    }
   }
 }
 
@@ -266,6 +278,7 @@ function updatePlayer(p) {
   // horizontale Bewegung + Kollision
   p.x += p.vx;
   for (const pl of platforms) {
+    if (pl.state === "gone") continue;
     if (overlaps(p, pl)) {
       if (p.vx > 0) p.x = pl.x - p.w; else if (p.vx < 0) p.x = pl.x + pl.w;
     }
@@ -278,6 +291,7 @@ function updatePlayer(p) {
   p.onGround = false;
   p.standPl = null;
   for (const pl of platforms) {
+    if (pl.state === "gone") continue;
     if (overlaps(p, pl)) {
       if (p.vy > 0) { p.y = pl.y - p.h; p.vy = 0; p.onGround = true; p.standPl = pl; }
       else if (p.vy < 0) { p.y = pl.y + pl.h; p.vy = 0; }
@@ -310,6 +324,15 @@ function collidePlayers() {
 
 // ---------- Zeichnen ----------
 function drawPlatform(pl) {
+  if (pl.state === "gone") {
+    ctx.fillStyle = "rgba(110,110,120,0.75)";
+    for (let i = 0; i < 9; i++) {
+      const px = pl.x + ((i * 37 + pl.w * 3) % Math.max(1, pl.w));
+      const py = pl.y + ((frame * 2 + i * 11) % (pl.h + 26));
+      ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
   const h1 = Math.sin(pl.y * 12.9898 + pl.w * 78.233 + pl.h * 3.1) * 43758.5453; const f1 = h1 - Math.floor(h1);
   const h2 = Math.sin(pl.y * 39.346 + pl.w * 11.135 + pl.h * 7.7) * 12543.123; const f2 = h2 - Math.floor(h2);
   const h3 = Math.sin(pl.y * 74.7 + pl.w * 37.9 + pl.h * 5.3) * 9871.441; const f3 = h3 - Math.floor(h3);
