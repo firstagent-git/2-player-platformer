@@ -40,4 +40,19 @@
     <circle cx="520" cy="320" r="2"/><circle cx="760" cy="260" r="1.6"/>
     <circle cx="880" cy="330" r="2"/><circle cx="60" cy="360" r="1.5"/>
   </g>
+  <!-- Vordergrund-Felsen mit gluehenden Lavarissen -->
+  <path d="M0 540 L0 470 L60 440 L120 480 L180 450 L260 500 L340 460 L430 510 L520 470 L610 515 L700 465 L790 505 L880 455 L960 490 L960 540 Z" fill="#1f1826"/>
+  <g stroke="#ff7a00" stroke-width="3" fill="none" opacity="0.95" stroke-linecap="round">
+    <path d="M70 470 Q 80 495 65 520"/>
+    <path d="M185 465 Q 195 490 180 525"/>
+    <path d="M345 470 Q 355 500 340 530"/>
+    <path d="M525 478 Q 535 505 520 535"/>
+    <path d="M705 472 Q 715 500 700 532"/>
+    <path d="M885 462 Q 895 495 880 528"/>
+  </g>
+  <g stroke="#ffd23f" stroke-width="1.2" fill="none" opacity="0.9" stroke-linecap="round">
+    <path d="M70 470 Q 80 495 65 520"/>
+    <path d="M345 470 Q 355 500 340 530"/>
+    <path d="M705 472 Q 715 500 700 532"/>
+  </g>
 </svg>
