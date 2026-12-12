@@ -49,9 +49,13 @@ function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H -
 // ---------- Grafiken (eigene Dateien) ----------
 const spriteP1 = new Image();
 const spriteP2 = new Image();
+const spriteP3 = new Image();
+const spriteP4 = new Image();
 const bgImg = new Image();
 spriteP1.src = "sprites/player1.svg";
 spriteP2.src = "sprites/player2.svg";
+spriteP3.src = "sprites/skeleton.svg";
+spriteP4.src = "sprites/princess.svg";
 bgImg.src = "background/volcano.svg"; // Lava-Hintergrund (Welt 2)
 
 let platforms, flag, sun, bow, projectiles;
@@ -179,7 +183,8 @@ function setupPlayers(n) {
     { x: W / 2 - 80, keys: { left: "c", right: "v", jump: "b", shoot: "n" }, facing: 1, weapon: "arrow", color: "#22aa66", label: "Spieler 3 (C/V/B/N)" },
     { x: W / 2 + 80, keys: { left: "m", right: ",", jump: ".", shoot: "-" }, facing: -1, weapon: "cannon", color: "#aa66cc", label: "Spieler 4 (M/,/./-)" }
   ];
-  players = defs.slice(0, n).map((d, i) => { const p = makePlayer(d.x, d.keys, d.facing, d.weapon); p.color = d.color; p.label = d.label; return p; });
+  const sprites = [spriteP1, spriteP2, spriteP3, spriteP4];
+  players = defs.slice(0, n).map((d, i) => { const p = makePlayer(d.x, d.keys, d.facing, d.weapon); p.color = d.color; p.label = d.label; p.img = sprites[i]; return p; });
 }
 function reset() {
   generateLevel();
@@ -615,7 +620,7 @@ function draw() {
     }
   }
 
-  for (const p of players) drawPlayer(p, p.weapon === "arrow" ? spriteP1 : spriteP2, p.color);
+  for (const p of players) drawPlayer(p, p.img, p.color);
 
   // HUD
   ctx.font = "bold 16px Arial";
