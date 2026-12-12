@@ -9,11 +9,18 @@ Browser-Spiel fuer 2 Spieler auf einer Tastatur. Ziel: die Fahne oben rechts err
 | Spieler 1 (blau) | A | S | D |
 | Spieler 2 (rot) | J | K | L |
 
-Neustart: R
+Neustart / neues Level: R
+
+## Zufaellig generierte Level
+
+Bei jedem Spielstart und bei jedem Druck auf **R** wird das Level neu generiert:
+- Plattformen werden zufaellig angeordnet und ueberlappen sich nie (Mindestabstand 10px)
+- Eine Kette springbarer Plattformen garantiert, dass die Fahne immer erreichbar ist
+- Die Sonne (2x Speed fuer 5 Sekunden) sitzt auf einer zufaelligen Plattform
 
 ## Power-up: Sonne
 
-Wer die Sonne oben links beruehrt, ist **5 Sekunden lang 2x so schnell** (goldener Rahmen + "2x!"-Anzeige).
+Wer die Sonne beruehrt, ist **5 Sekunden lang 2x so schnell** (goldener Rahmen + "2x!"-Anzeige).
 
 ## Spielen
 
