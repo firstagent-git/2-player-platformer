@@ -628,10 +628,10 @@ function drawMenu() {
     const x = x0 + (n - 1) * (cw + gap), y = y0;
     menuCards.push({ x: x, y: y, w: cw, h: ch, n: n });
     const g = ctx.createLinearGradient(0, y, 0, y + ch);
-    if (n === 1) { g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#4a8fd0"); }       // Eis
+    if (n === 1) { g.addColorStop(0, "#8fd45e"); g.addColorStop(1, "#2e6b1e"); }       // Natur
     else if (n === 2) { g.addColorStop(0, "#ff9a3d"); g.addColorStop(1, "#7a1f12"); }  // Vulkan
-    else if (n === 3) { g.addColorStop(0, "#ffe6a3"); g.addColorStop(1, "#c98f2e"); }  // Wueste
-    else { g.addColorStop(0, "#232b52"); g.addColorStop(1, "#0b0e1d"); }               // Nacht
+    else if (n === 3) { g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#4a8fd0"); }  // Eis
+    else { g.addColorStop(0, "#ffe6a3"); g.addColorStop(1, "#c98f2e"); }               // Wueste
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.fill();
     ctx.lineWidth = n === 2 ? 4 : 2;
@@ -640,10 +640,15 @@ function drawMenu() {
 
     // Motiv pro Welt
     if (n === 1) {
-      ctx.fillStyle = "rgba(255,255,255,0.9)";
-      for (let i = 0; i < 8; i++) { const sx = x + 20 + (i * 47) % (cw - 40), sy = y + 30 + (i * 61) % 120; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillStyle = "#eaf6ff";
-      ctx.beginPath(); ctx.moveTo(x + cw / 2, y + 90); ctx.lineTo(x + cw / 2 - 30, y + 170); ctx.lineTo(x + cw / 2 + 30, y + 170); ctx.closePath(); ctx.fill();
+      // Natur: Baum mit Krone
+      ctx.fillStyle = "#6b4423";
+      ctx.fillRect(x + cw / 2 - 7, y + 120, 14, 55);
+      ctx.fillStyle = "#1e5c14";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 95, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2e7d32";
+      ctx.beginPath(); ctx.arc(x + cw / 2 - 20, y + 110, 24, 0, Math.PI * 2); ctx.arc(x + cw / 2 + 20, y + 110, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#a5e07a";
+      ctx.beginPath(); ctx.arc(x + cw / 2 - 8, y + 85, 10, 0, Math.PI * 2); ctx.fill();
     } else if (n === 2) {
       ctx.fillStyle = "#ffd23f";
       ctx.beginPath(); ctx.arc(x + cw / 2, y + 60, 26, 0, Math.PI * 2); ctx.fill();
@@ -652,23 +657,23 @@ function drawMenu() {
       ctx.fillStyle = "#ff7a00";
       ctx.beginPath(); ctx.arc(x + cw / 2, y + 150, 12, 0, Math.PI * 2); ctx.fill();
     } else if (n === 3) {
+      // Eis: Schneepunkte + Berg
+      ctx.fillStyle = "rgba(255,255,255,0.9)";
+      for (let i = 0; i < 8; i++) { const sx = x + 20 + (i * 47) % (cw - 40), sy = y + 30 + (i * 61) % 120; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = "#eaf6ff";
+      ctx.beginPath(); ctx.moveTo(x + cw / 2, y + 90); ctx.lineTo(x + cw / 2 - 30, y + 170); ctx.lineTo(x + cw / 2 + 30, y + 170); ctx.closePath(); ctx.fill();
+    } else {
+      // Wueste: Sonne + Duene + Kaktus
       ctx.fillStyle = "#fff3c4";
       ctx.beginPath(); ctx.arc(x + cw / 2, y + 55, 24, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#b57a1e";
       ctx.beginPath(); ctx.moveTo(x, y + 170); ctx.quadraticCurveTo(x + cw / 2, y + 120, x + cw, y + 170); ctx.lineTo(x + cw, y + 200); ctx.lineTo(x, y + 200); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "#2e7d32";
       ctx.fillRect(x + cw / 2 - 6, y + 130, 12, 40);
-    } else {
-      ctx.fillStyle = "#f4f1d8";
-      ctx.beginPath(); ctx.arc(x + cw / 2, y + 60, 24, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#232b52";
-      ctx.beginPath(); ctx.arc(x + cw / 2 + 10, y + 54, 20, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fff";
-      for (let i = 0; i < 10; i++) { ctx.fillRect(x + 20 + (i * 53) % (cw - 40), y + 100 + (i * 37) % 100, 2, 2); }
     }
 
     // Nummer + Name
-    ctx.fillStyle = n === 4 ? "#fff" : "#1c2340";
+    ctx.fillStyle = (n === 2 || n === 3) ? "#fff" : "#1c2340";
     ctx.font = "bold 44px Arial";
     ctx.fillText(String(n), x + cw / 2, y + ch - 78);
     ctx.font = "bold 22px Arial";
