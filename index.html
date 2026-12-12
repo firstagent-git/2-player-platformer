@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 2x Speed, Pfeil+Bogen = 3 Schuss, P = Musik an/aus</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 2x Sprunghoehe, Pfeil+Bogen = 3 Schuss, P = Musik an/aus</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -207,7 +207,7 @@ function updateProjectiles() {
 }
 
 function updatePlayer(p) {
-  const speed = p.boost > 0 ? MOVE * 2 : MOVE;
+  const speed = MOVE;
   let inputVx = 0;
   if (keysDown[p.keys.left]) { inputVx = -speed; p.facing = -1; }
   if (keysDown[p.keys.right]) { inputVx = speed; p.facing = 1; }
@@ -218,7 +218,7 @@ function updatePlayer(p) {
     p.vx = inputVx;
   }
   if (keysDown[p.keys.jump] && p.onGround) {
-    p.vy = JUMP;
+    p.vy = p.boost > 0 ? JUMP * 2 : JUMP;
     p.onGround = false;
   }
   p.vy += GRAVITY;
@@ -441,7 +441,7 @@ function drawPlayer(p, img, fallbackColor) {
     ctx.fillStyle = "#f2c230";
     ctx.font = "bold 14px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("2x!", p.x + p.w / 2, p.y - 10);
+    ctx.fillText("2x Sprung!", p.x + p.w / 2, p.y - 10);
   }
   if (img.complete && img.naturalWidth > 0) {
     ctx.imageSmoothingEnabled = false;
