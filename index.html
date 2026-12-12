@@ -39,6 +39,8 @@ const spriteP1 = new Image();
 const spriteP2 = new Image();
 spriteP1.src = "sprites/player1.svg";
 spriteP2.src = "sprites/player2.svg";
+const bgImg = new Image();
+bgImg.src = "background/castle.svg"; // eigenes Hintergrundbild (Schloss)
 
 let platforms, flag, sun, bow, projectiles;
 
@@ -276,7 +278,12 @@ function collidePlayers() {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, W, H);
+  if (bgImg.complete && bgImg.naturalWidth > 0) {
+    ctx.drawImage(bgImg, 0, 0, W, H);
+  } else {
+    ctx.fillStyle = "#c9e9fb";
+    ctx.fillRect(0, 0, W, H);
+  }
 
   ctx.fillStyle = "#8a6d4f";
   ctx.strokeStyle = "#5d4a33";
