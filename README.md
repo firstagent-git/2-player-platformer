@@ -12,7 +12,7 @@ Browser-Spiel fuer 2 Spieler auf einer Tastatur. Ziel: die Fahne oben in der Mit
 | Spieler | Links | Rechts | Springen | Schiessen |
 |---|---|---|---|---|
 | Spieler 1 (gruener Held, links) | A | S | D | F |
-| Spieler 2 (Marine, rechts) | J | K | L | M |
+| Spieler 2 (Ruestung, rechts) | J | K | L | M |
 
 Neustart / neues Level: R
 
@@ -24,7 +24,7 @@ Neustart / neues Level: R
 ## Grafik-Dateien (eigenstaendig gezeichnet)
 
 - sprites/player1.svg - Spieler 1: gruener Held mit Zipfelmuetze
-- sprites/player2.svg - Spieler 2: gepanzerter Marine mit Helm und Visier
+- sprites/player2.svg - Spieler 2: orange Power-Ruestung (Bounty-Hunter-Stil) mit Helm, Visier und Armkanone
 - background/volcano.svg - Hintergrundbild: eigene Vulkan-Welt (lila-roter Himmel, Berge, Glut)
 - background/castle.svg - alternatives Hintergrundbild: eigenes Schloss-Motiv
 
