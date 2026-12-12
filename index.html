@@ -15,8 +15,9 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 2x Speed, Pfeil+Bogen = 3 Schuss</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 2x Speed, Pfeil+Bogen = 3 Schuss, P = Musik an/aus</div>
 </div>
+<script src="sound/music.js"></script>
 <script>
 "use strict";
 const canvas = document.getElementById("game");
@@ -154,13 +155,15 @@ reset();
 
 window.addEventListener("keydown", function (e) {
   const k = e.key.toLowerCase();
+  if (window.MusicPlayer && !window.MusicPlayer.playing && k !== "r") window.MusicPlayer.start();
+  if (k === "p" && window.MusicPlayer) window.MusicPlayer.toggle();
   if (!keysDown[k]) {
     if (k === p1.keys.shoot) tryShoot(p1);
     if (k === p2.keys.shoot) tryShoot(p2);
   }
   keysDown[k] = true;
   if (k === "r") reset();
-  if (["a","s","d","f","j","k","l","m"," "].includes(k)) e.preventDefault();
+  if (["a","s","d","f","j","k","l","m","p"," "].includes(k)) e.preventDefault();
 });
 window.addEventListener("keyup", function (e) {
   keysDown[e.key.toLowerCase()] = false;
