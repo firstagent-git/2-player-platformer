@@ -25,11 +25,13 @@ Neustart / neues Level: R
 
 - sprites/player1.svg - Spieler 1: gruener Held mit Zipfelmuetze
 - sprites/player2.svg - Spieler 2: gepanzerter Marine mit Helm und Visier
-- background/castle.svg - Hintergrundbild: eigenes Schloss-Motiv mit Tuermen und Fahne
+- background/volcano.svg - Hintergrundbild: eigene Vulkan-Welt (lila-roter Himmel, Berge, Glut)
+- background/castle.svg - alternatives Hintergrundbild: eigenes Schloss-Motiv
 
 ## Zufaellig generierte Level
 
 Bei jedem Spielstart und bei jedem Druck auf **R** wird das Level neu generiert:
+- Plattformen sind dunkle Felsbloecke mit gluehendem Lava-Spiegel und Lava-Rinnsalen
 - Plattformen werden zufaellig angeordnet und ueberlappen sich nie (Mindestabstand 10px)
 - Unter Plattformen ist immer genug Platz zum Durchlaufen (mind. 40px)
 - Eine Kette springbarer Plattformen garantiert, dass die Fahne immer erreichbar ist
