@@ -303,10 +303,7 @@ function updateProjectiles() {
           target.knockT = 12;
           target.onGround = false;
           dead = true;
-          if (worldCfg.boss) {
-            target.hp--;
-            if (target.hp <= 0) { target.x = target.spawnX; target.y = target.spawnY; target.vx = 0; target.vy = 0; target.hp = 3; target.knock = 0; target.knockT = 0; }
-          }
+          // Boss-Projektile machen keinen Schaden, nur Beruehrung des Boss kostet Leben
           break;
         }
       }
