@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (blau):</b> A = links, S = rechts, D = springen &nbsp;|&nbsp; <b>Spieler 2 (rot):</b> J = links, K = rechts, L = springen &nbsp;|&nbsp; <b>R</b> = neues zufaelliges Level &nbsp;|&nbsp; <b>Sonne = 2x Speed (5 Sek.)</b></div>
+  <div id="help"><b>Spieler 1 (Held):</b> A = links, S = rechts, D = springen &nbsp;|&nbsp; <b>Spieler 2 (Marine):</b> J = links, K = rechts, L = springen &nbsp;|&nbsp; <b>R</b> = neues zufaelliges Level &nbsp;|&nbsp; <b>Sonne = 2x Speed (5 Sek.)</b></div>
 </div>
 <script>
 "use strict";
@@ -30,34 +30,37 @@ const JUMP = -12.5;
 const BOOST_FRAMES = 300; // 5 Sekunden bei 60 FPS
 const MIN_CLEAR = 40;     // Mindestabstand unter Plattformen (Spieler ist 36px hoch + 4px Puffer)
 
+// ---------- Sprites (eigene Dateien) ----------
+const spriteP1 = new Image();
+const spriteP2 = new Image();
+spriteP1.src = "sprites/player1.svg"; // gruener Held mit Zipfelmuetze
+spriteP2.src = "sprites/player2.svg"; // gepanzerter Marine
+
 let platforms, flag, sun;
 
 // ---------- Zufalls-Level-Generator ----------
 function rand(min, max) { return Math.random() * (max - min) + min; }
 function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
 
-// Rechtecke ueberlappen sich (mit Mindestabstand m)?
 function rectsOverlap(a, b, m) {
   return a.x < b.x + b.w + m && a.x + a.w + m > b.x &&
          a.y < b.y + b.h + m && a.y + a.h + m > b.y;
 }
 
-// Genug vertikaler Platz, damit ein Spieler (36px) unter einer Plattform durchlaufen kann?
 function verticalOk(p, q) {
   const hOverlap = p.x < q.x + q.w + 4 && p.x + p.w + 4 > q.x;
-  if (!hOverlap) return true; // seitlich versetzt -> kein Problem
-  const gapBelow = q.y - (p.y + p.h); // q liegt unter p
-  const gapAbove = p.y - (q.y + q.h); // p liegt unter q
+  if (!hOverlap) return true;
+  const gapBelow = q.y - (p.y + p.h);
+  const gapAbove = p.y - (q.y + q.h);
   return gapBelow >= MIN_CLEAR || gapAbove >= MIN_CLEAR;
 }
 
-// Kann man von Plattform a (Oberkante) per Sprung Plattform b erreichen?
 function canReach(a, b) {
-  const rise = a.y - b.y;               // positiv = b liegt hoeher
+  const rise = a.y - b.y;
   if (rise > 120) return false;
-  const gap = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w)); // horizontale Luecke
+  const gap = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
   const t = (JUMP + Math.sqrt(Math.max(0, JUMP * JUMP - 2 * GRAVITY * Math.max(0, rise)))) / GRAVITY;
-  const maxGap = MOVE * t - 8;          // 8px Sicherheitspuffer
+  const maxGap = MOVE * t - 8;
   return gap <= maxGap;
 }
 
@@ -67,11 +70,8 @@ function generateLevel() {
     const flagPlat = { x: 820, y: 100, w: 130, h: 22 };
     const plats = [ground, flagPlat];
     const chain = [];
-    // Plattform passt: keine Ueberlappung UND genugHoehe zum Durchlaufen
     const fits = (p) => plats.every(q => !rectsOverlap(p, q, 10) && verticalOk(p, q));
 
-    // Kette von Plattformen vom Start (Boden links) bis zur Fahne.
-    // Dadurch ist das Ziel garantiert per Sprung erreichbar.
     let cur = { x: 60, y: GROUND_Y, w: 120, h: 10 };
     let reached = false;
     for (let i = 0; i < 18 && !reached; i++) {
@@ -79,9 +79,9 @@ function generateLevel() {
       for (let t = 0; t < 50 && !placed; t++) {
         const w = randInt(80, 150), h = 22;
         let nx = cur.x + rand(-170, 170);
-        nx += (flagPlat.x + flagPlat.w / 2 - nx) * 0.35; // Richtung Fahne lenken
-        let ny = cur.y - rand(-30, 75);                  // meist hoeher, manchmal tiefer
-        ny = Math.max(70, Math.min(GROUND_Y - 22 - MIN_CLEAR, ny)); // Platz ueber dem Boden lassen
+        nx += (flagPlat.x + flagPlat.w / 2 - nx) * 0.35;
+        let ny = cur.y - rand(-30, 75);
+        ny = Math.max(70, Math.min(GROUND_Y - 22 - MIN_CLEAR, ny));
         nx = Math.max(20, Math.min(W - 20 - w, nx));
         const p = { x: nx, y: ny, w: w, h: h };
         if (fits(p)) placed = p;
@@ -94,7 +94,6 @@ function generateLevel() {
     }
     if (!reached || chain.length < 3) continue;
 
-    // Zusaetzliche zufaellige Plattformen (dekorativ), ebenfalls kollisionsfrei mit genug Hoehe
     for (let i = 0; i < 8; i++) {
       for (let t = 0; t < 40; t++) {
         const w = randInt(70, 140), h = 22;
@@ -105,12 +104,11 @@ function generateLevel() {
 
     platforms = plats;
     flag = { x: flagPlat.x + flagPlat.w - 28, y: flagPlat.y - 70, w: 34, h: 70 };
-    // Sonne auf einer zufaelligen Ketten-Plattform platzieren
     const sp = chain[randInt(0, chain.length - 1)];
     sun = { x: Math.max(30, Math.min(W - 30, sp.x + sp.w / 2)), y: Math.max(50, sp.y - 38), r: 24 };
     return;
   }
-  // Fallback (praktisch nie noetig): festes Level mit genug Abstand
+  // Fallback: festes Level
   platforms = [
     { x: 0, y: GROUND_Y, w: W, h: 40 },
     { x: 120, y: 180, w: 110, h: 22 }, { x: 60, y: 300, w: 130, h: 22 },
@@ -128,15 +126,15 @@ function generateLevel() {
 }
 
 // ---------- Spieler ----------
-function makePlayer(x, color, keys) {
-  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, color: color, keys: keys, spawnX: x, spawnY: GROUND_Y - 36, boost: 0 };
+function makePlayer(x, keys) {
+  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, spawnX: x, spawnY: GROUND_Y - 36, boost: 0 };
 }
 
 let p1, p2, winner, keysDown;
 function reset() {
-  generateLevel(); // jedes Mal ein neues zufaelliges Level
-  p1 = makePlayer(60, "#2266cc", { left: "a", right: "s", jump: "d" });
-  p2 = makePlayer(120, "#cc2244", { left: "j", right: "k", jump: "l" });
+  generateLevel();
+  p1 = makePlayer(60, { left: "a", right: "s", jump: "d" });
+  p2 = makePlayer(120, { left: "j", right: "k", jump: "l" });
   winner = null;
   keysDown = {};
 }
@@ -164,7 +162,6 @@ function circleRect(cx, cy, r, rect) {
 }
 
 function updatePlayer(p) {
-  // Steuerung (2x so schnell waehrend des Sonne-Boosts)
   const speed = p.boost > 0 ? MOVE * 2 : MOVE;
   p.vx = 0;
   if (keysDown[p.keys.left]) p.vx = -speed;
@@ -177,7 +174,6 @@ function updatePlayer(p) {
   if (p.vy > 16) p.vy = 16;
   if (p.boost > 0) p.boost--;
 
-  // Horizontale Bewegung + Kollision
   p.x += p.vx;
   for (const pl of platforms) {
     if (overlaps(p, pl)) {
@@ -187,7 +183,6 @@ function updatePlayer(p) {
   if (p.x < 0) p.x = 0;
   if (p.x + p.w > W) p.x = W - p.w;
 
-  // Vertikale Bewegung + Kollision
   p.y += p.vy;
   p.onGround = false;
   for (const pl of platforms) {
@@ -197,13 +192,10 @@ function updatePlayer(p) {
     }
   }
 
-  // Runtergefallen -> zurueck zum Start (Boost verfaellt)
   if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.boost = 0; }
 
-  // Sonne beruehrt -> 2x Speed fuer 5 Sekunden
   if (circleRect(sun.x, sun.y, sun.r, p)) p.boost = BOOST_FRAMES;
 
-  // Fahne beruehrt -> gewonnen
   if (!winner && overlaps(p, flag)) winner = p;
 }
 
@@ -213,7 +205,6 @@ function collidePlayers() {
   const overlapX = Math.min(p1.x + p1.w, p2.x + p2.w) - Math.max(p1.x, p2.x);
   p1.x += dir * overlapX / 2;
   p2.x -= dir * overlapX / 2;
-  // Den Gegner hinunter schubsen: der oben stehende Spieler wird nach unten gestossen
   const upper = (p1.y + p1.h / 2) < (p2.y + p2.h / 2) ? p1 : p2;
   const lower = upper === p1 ? p2 : p1;
   upper.vy = Math.max(upper.vy, 8);
@@ -225,7 +216,6 @@ function collidePlayers() {
 function draw() {
   ctx.clearRect(0, 0, W, H);
 
-  // Plattformen
   ctx.fillStyle = "#8a6d4f";
   ctx.strokeStyle = "#5d4a33";
   ctx.lineWidth = 2;
@@ -236,7 +226,6 @@ function draw() {
     ctx.stroke();
   }
 
-  // Sonne (Power-up)
   drawSun(sun.x, sun.y, sun.r);
 
   // Fahne oben rechts
@@ -252,25 +241,23 @@ function draw() {
   }
   ctx.strokeStyle = "#333"; ctx.lineWidth = 1; ctx.strokeRect(flag.x, flag.y, cell * 4, cell * 3);
 
-  // Spieler
-  drawPlayer(p1);
-  drawPlayer(p2);
+  drawPlayer(p1, spriteP1, "#2266cc");
+  drawPlayer(p2, spriteP2, "#cc2244");
 
-  // Gewinner-Anzeige
   if (winner) {
     ctx.fillStyle = "rgba(0,0,0,0.55)";
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "#fff";
     ctx.font = "bold 42px Arial";
     ctx.textAlign = "center";
-    const name = winner === p1 ? "Spieler 1 (blau)" : "Spieler 2 (rot)";
+    const name = winner === p1 ? "Spieler 1 (Held)" : "Spieler 2 (Marine)";
     ctx.fillText(name + " gewinnt!", W / 2, H / 2 - 10);
     ctx.font = "22px Arial";
     ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 34);
   }
 }
 
-function drawPlayer(p) {
+function drawPlayer(p, img, fallbackColor) {
   if (p.boost > 0) {
     ctx.strokeStyle = "#f2c230";
     ctx.lineWidth = 3;
@@ -280,14 +267,21 @@ function drawPlayer(p) {
     ctx.textAlign = "center";
     ctx.fillText("2x!", p.x + p.w / 2, p.y - 10);
   }
-  ctx.fillStyle = p.color;
-  ctx.strokeStyle = "rgba(0,0,0,.5)";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#fff";
-  ctx.beginPath(); ctx.arc(p.x + 8, p.y + 10, 3.5, 0, Math.PI * 2); ctx.arc(p.x + 16, p.y + 10, 3.5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#111";
-  ctx.beginPath(); ctx.arc(p.x + 9, p.y + 11, 1.6, 0, Math.PI * 2); ctx.arc(p.x + 17, p.y + 11, 1.6, 0, Math.PI * 2); ctx.fill();
+  if (img.complete && img.naturalWidth > 0) {
+    // Sprite aus eigener Datei zeichnen (pixelig, ohne Glaettung)
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, Math.round(p.x), Math.round(p.y), p.w, p.h);
+  } else {
+    // Fallback: farbige Figur
+    ctx.fillStyle = fallbackColor;
+    ctx.strokeStyle = "rgba(0,0,0,.5)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(p.x + 8, p.y + 10, 3.5, 0, Math.PI * 2); ctx.arc(p.x + 16, p.y + 10, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#111";
+    ctx.beginPath(); ctx.arc(p.x + 9, p.y + 11, 1.6, 0, Math.PI * 2); ctx.arc(p.x + 17, p.y + 11, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 function drawSun(cx, cy, r) {
