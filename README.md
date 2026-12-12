@@ -34,6 +34,7 @@ Bei jedem Spielstart und bei jedem Druck auf **R** wird das Level neu generiert:
 - Unter Plattformen ist immer genug Platz zum Durchlaufen (mind. 40px)
 - Eine Kette springbarer Plattformen garantiert, dass die Fahne immer erreichbar ist
 - Sonne und Bogen sitzen auf zufaelligen Plattformen
+- Plattformen haben zufaellige Looks: Holz, dunkles **Vulkangestein** mit Rissen oder **gluehende Lava**
 
 ## Spielen
 
