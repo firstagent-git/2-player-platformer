@@ -21,11 +21,11 @@ Neustart / neues Level: R
 - **Sonne:** so gross wie ein Spieler (24x36). Wer sie beruehrt, ist 5 Sekunden lang 2x so schnell
 - **Pfeil und Bogen:** Wer das Power-up einsammelt, erhaelt 3 Pfeile. Mit der Schuss-Taste (F bzw. M) kann der andere Spieler abgeschossen werden; der Treffer stoesst ihn zurueck und nach oben
 
-## Sprites
+## Grafik-Dateien (eigenstaendig gezeichnet)
 
-Eigene Pixel-Sprites (originale Pixel-Art, von Hand gezeichnet):
 - sprites/player1.svg - Spieler 1: gruener Held mit Zipfelmuetze
 - sprites/player2.svg - Spieler 2: gepanzerter Marine mit Helm und Visier
+- background/castle.svg - Hintergrundbild: eigenes Schloss-Motiv mit Tuermen und Fahne
 
 ## Zufaellig generierte Level
 
