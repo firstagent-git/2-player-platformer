@@ -133,8 +133,8 @@ function generateLevel() {
     if (chain.length > 1 && iBow === iSun) iBow = (iBow + 1) % chain.length;
     const sp = chain[iSun];
     const bp = chain[iBow];
-    sun = { x: Math.max(4, Math.min(W - SUN_W - 4, sp.x + sp.w / 2 - SUN_W / 2)), y: Math.max(8, sp.y - SUN_H - 8), w: SUN_W, h: SUN_H };
-    bow = { x: Math.max(30, Math.min(W - 30, bp.x + bp.w / 2)), y: Math.max(50, bp.y - 38), r: 18, active: true };
+    sun = { x: Math.max(4, Math.min(W - SUN_W - 4, sp.x + sp.w / 2 - SUN_W / 2)), y: Math.max(8, sp.y - SUN_H - 2), w: SUN_W, h: SUN_H };
+    bow = { x: Math.max(30, Math.min(W - 30, bp.x + bp.w / 2)), y: Math.max(50, bp.y - 26), r: 18, active: true };
     return;
   }
   platforms = [
@@ -150,8 +150,8 @@ function generateLevel() {
     { x: 860, y: 440, w: 90, h: 22 }, { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 }
   ];
   flag = { x: W / 2 - 4, y: 30, w: 34, h: 70 };
-  sun = { x: 163, y: 136, w: SUN_W, h: SUN_H };
-  bow = { x: 480, y: 62, r: 18, active: true };
+  sun = { x: 163, y: 142, w: SUN_W, h: SUN_H };
+  bow = { x: 480, y: 74, r: 18, active: true };
 }
 
 // ---------- Spieler ----------
