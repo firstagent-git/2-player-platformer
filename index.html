@@ -7,7 +7,7 @@
 <style>
   html, body { margin: 0; padding: 0; background: #1b2838; height: 100%; display: flex; align-items: center; justify-content: center; font-family: Arial, sans-serif; }
   #wrap { text-align: center; }
-  canvas { background: #eaf4fb; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.4); max-width: 96vw; height: auto; }
+  canvas { background: #c9e9fb; border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.4); max-width: 96vw; height: auto; }
   #help { color: #cfe3f5; margin-top: 10px; font-size: 14px; }
   #help b { color: #fff; }
 </style>
@@ -27,34 +27,27 @@ const GROUND_Y = H - 40;
 const GRAVITY = 0.6;
 const MOVE = 3.4;
 const JUMP = -12.5;
-const BOOST_FRAMES = 300; // 5 Sekunden bei 60 FPS
-const MIN_CLEAR = 40;let frame = 0;     // Mindestabstand unter Plattformen (Spieler ist 36px hoch + 4px Puffer)
-const BOW_SHOTS = 3;      // Pfeile pro Bogen
-const SHOT_COOLDOWN = 25; // Frames zwischen zwei Schuessen
+const BOOST_FRAMES = 300;
+const MIN_CLEAR = 40;
+const BOW_SHOTS = 3;
+const SHOT_COOLDOWN = 25;
 const ARROW_SPEED = 8;
-const SUN_W = 24, SUN_H = 36; // Sonne genauso gross wie ein Spieler
+const SUN_W = 24, SUN_H = 36;
+let frame = 0;
 
-// ---------- Sprites (eigene Dateien) ----------
+// ---------- Grafiken (eigene Dateien) ----------
 const spriteP1 = new Image();
 const spriteP2 = new Image();
+const bgImg = new Image();
 spriteP1.src = "sprites/player1.svg";
 spriteP2.src = "sprites/player2.svg";
-const bgImg = new Image();
-bgImg.src = "background/volcano.svg"; // eigenes Hintergrundbild (Schloss)
+bgImg.src = "background/castle.svg"; // Schloss-Hintergrund
 
 let platforms, flag, sun, bow, projectiles;
 
 // ---------- Zufalls-Level-Generator ----------
 function rand(min, max) { return Math.random() * (max - min) + min; }
 function randInt(min, max) { return Math.floor(rand(min, max + 1)); }
-
-// Plattform-Look: Holz, Vulkangestein oder glühende Lava
-function platformType() {
-  const r = Math.random();
-  if (r < 0.3) return "rock";
-  if (r < 0.5) return "lava";
-  return "wood";
-}
 
 function rectsOverlap(a, b, m) {
   return a.x < b.x + b.w + m && a.x + a.w + m > b.x &&
@@ -74,14 +67,12 @@ function canReach(a, b) {
   if (rise > 120) return false;
   const gap = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
   const t = (JUMP + Math.sqrt(Math.max(0, JUMP * JUMP - 2 * GRAVITY * Math.max(0, rise)))) / GRAVITY;
-  const maxGap = MOVE * t - 8;
-  return gap <= maxGap;
+  return gap <= MOVE * t - 8;
 }
 
 function generateLevel() {
   for (let attempt = 0; attempt < 300; attempt++) {
     const ground = { x: 0, y: GROUND_Y, w: W, h: 40 };
-    // Fahne IMMER oben in der Mitte
     const flagPlat = { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 };
     const plats = [ground, flagPlat];
     const chain = [];
@@ -98,7 +89,7 @@ function generateLevel() {
         let ny = cur.y - rand(-30, 75);
         ny = Math.max(70, Math.min(GROUND_Y - 22 - MIN_CLEAR, ny));
         nx = Math.max(20, Math.min(W - 20 - w, nx));
-        const p = { x: nx, y: ny, w: w, h: h, type: platformType() };
+        const p = { x: nx, y: ny, w: w, h: h };
         if (fits(p)) placed = p;
       }
       if (!placed) break;
@@ -112,25 +103,22 @@ function generateLevel() {
     for (let i = 0; i < 8; i++) {
       for (let t = 0; t < 40; t++) {
         const w = randInt(70, 140), h = 22;
-        const p = { x: rand(20, W - 20 - w), y: rand(80, GROUND_Y - 22 - MIN_CLEAR), w: w, h: h, type: platformType() };
+        const p = { x: rand(20, W - 20 - w), y: rand(80, GROUND_Y - 22 - MIN_CLEAR), w: w, h: h };
         if (fits(p)) { plats.push(p); break; }
       }
     }
 
     platforms = plats;
     flag = { x: flagPlat.x + flagPlat.w / 2 - 4, y: flagPlat.y - 70, w: 34, h: 70 };
-    // Power-ups auf zwei verschiedenen Ketten-Plattformen platzieren
     const iSun = randInt(0, chain.length - 1);
     let iBow = randInt(0, chain.length - 1);
     if (chain.length > 1 && iBow === iSun) iBow = (iBow + 1) % chain.length;
     const sp = chain[iSun];
     const bp = chain[iBow];
-    // Sonne: quadratisch so gross wie ein Spieler, schwebt ueber der Plattform
     sun = { x: Math.max(4, Math.min(W - SUN_W - 4, sp.x + sp.w / 2 - SUN_W / 2)), y: Math.max(8, sp.y - SUN_H - 8), w: SUN_W, h: SUN_H };
     bow = { x: Math.max(30, Math.min(W - 30, bp.x + bp.w / 2)), y: Math.max(50, bp.y - 38), r: 18, active: true };
     return;
   }
-  // Fallback: festes Level
   platforms = [
     { x: 0, y: GROUND_Y, w: W, h: 40 },
     { x: 120, y: 180, w: 110, h: 22 }, { x: 60, y: 300, w: 130, h: 22 },
@@ -204,7 +192,6 @@ function updateProjectiles() {
     if (!dead) {
       const target = pr.owner === p1 ? p2 : p1;
       if (overlaps(pr, target)) {
-        // Treffer: Gegner wird zurueck gestossen (Knockback haelt mehrere Frames an)
         const dir = pr.vx > 0 ? 1 : -1;
         target.knock = dir * 7;
         target.knockT = 12;
@@ -222,7 +209,6 @@ function updatePlayer(p) {
   let inputVx = 0;
   if (keysDown[p.keys.left]) { inputVx = -speed; p.facing = -1; }
   if (keysDown[p.keys.right]) { inputVx = speed; p.facing = 1; }
-  // Knockback (z. B. Pfeiltreffer) wirkt eine Weile und ueberschreibt die Steuerung
   if (p.knockT > 0) {
     p.vx = p.knock;
     p.knockT--;
@@ -238,99 +224,33 @@ function updatePlayer(p) {
   if (p.boost > 0) p.boost--;
   if (p.cooldown > 0) p.cooldown--;
 
+  // horizontale Bewegung + Kollision
   p.x += p.vx;
   for (const pl of platforms) {
-    // pro Plattform feste Zufallswerte (kein Flackern)
-    const h1 = Math.sin(pl.x * 12.9898 + pl.y * 78.233) * 43758.5453; const f1 = h1 - Math.floor(h1);
-    const h2 = Math.sin(pl.x * 39.346 + pl.y * 11.135) * 12543.123; const f2 = h2 - Math.floor(h2);
-    const h3 = Math.sin(pl.x * 74.7 + pl.y * 37.9) * 9871.441; const f3 = h3 - Math.floor(h3);
-    const cx = pl.x + pl.w / 2;
-    const flackern = 8 + Math.sin(frame * 0.15 + pl.x) * 4;
-
-    // Felskorper mit gezackter Unterkante
-    ctx.beginPath();
-    ctx.moveTo(pl.x, pl.y);
-    ctx.lineTo(pl.x + pl.w, pl.y);
-    ctx.lineTo(pl.x + pl.w, pl.y + pl.h * 0.55);
-    const teeth = 4;
-    for (let i = teeth; i >= 1; i--) {
-      const tx = pl.x + (pl.w / teeth) * (i - 0.5);
-      const ty = pl.y + pl.h * 0.55 + (i % 2 === 0 ? pl.h * 0.75 : pl.h * 0.35);
-      ctx.lineTo(tx, ty);
-      ctx.lineTo(pl.x + (pl.w / teeth) * (i - 1), pl.y + pl.h * 0.55);
+    if (overlaps(p, pl)) {
+      if (p.vx > 0) p.x = pl.x - p.w; else if (p.vx < 0) p.x = pl.x + pl.w;
     }
-    ctx.closePath();
-    const rockGrad = ctx.createLinearGradient(0, pl.y, 0, pl.y + pl.h * 1.3);
-    rockGrad.addColorStop(0, "#55555e");
-    rockGrad.addColorStop(1, "#232329");
-    ctx.fillStyle = rockGrad;
-    ctx.fill();
-    ctx.strokeStyle = "#15151a";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+  }
+  if (p.x < 0) p.x = 0;
+  if (p.x + p.w > W) p.x = W - p.w;
 
-    // obere Felsplatte
-    ctx.beginPath();
-    ctx.ellipse(cx, pl.y + 3, pl.w / 2, 6, 0, 0, Math.PI * 2);
-    ctx.fillStyle = "#63636e";
-    ctx.fill();
-    ctx.strokeStyle = "#15151a";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // glühender Lava-Spiegel auf der Plattform
-    ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(cx, pl.y + 3, pl.w / 2 - 3, 5, 0, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.shadowColor = "#ff7a00";
-    ctx.shadowBlur = flackern;
-    ctx.fillStyle = "#ff7a00";
-    ctx.beginPath(); ctx.ellipse(cx, pl.y + 3, pl.w * 0.34, 4.2, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#ffd23f";
-    ctx.beginPath(); ctx.ellipse(cx, pl.y + 3, pl.w * 0.2, 2.6, 0, 0, Math.PI * 2); ctx.fill();
-    // Lava-Spirale
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#fff3b0";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    for (let a = 0; a < Math.PI * 4; a += 0.25) {
-      const rr = (pl.w * 0.3) * (a / (Math.PI * 4));
-      const px = cx + Math.cos(a) * rr, py = pl.y + 3 + Math.sin(a) * rr * 0.28;
-      if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  // vertikale Bewegung + Kollision
+  p.y += p.vy;
+  p.onGround = false;
+  for (const pl of platforms) {
+    if (overlaps(p, pl)) {
+      if (p.vy > 0) { p.y = pl.y - p.h; p.vy = 0; p.onGround = true; }
+      else if (p.vy < 0) { p.y = pl.y + pl.h; p.vy = 0; }
     }
-    ctx.stroke();
-    ctx.restore();
-
-    // Lava-Rinnsale an der Unterkante
-    ctx.strokeStyle = "#ff7a00";
-    ctx.lineWidth = 3;
-    ctx.shadowColor = "#ff7a00";
-    ctx.shadowBlur = flackern;
-    const dripX = pl.x + pl.w * (0.3 + f1 * 0.4);
-    const dripLen = 18 + f2 * 26;
-    ctx.beginPath();
-    ctx.moveTo(dripX, pl.y + pl.h * 0.5);
-    ctx.quadraticCurveTo(dripX + 4, pl.y + pl.h * 0.5 + dripLen * 0.5, dripX + (f3 - 0.5) * 6, pl.y + pl.h * 0.5 + dripLen);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#ffd23f";
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.moveTo(dripX, pl.y + pl.h * 0.5);
-    ctx.quadraticCurveTo(dripX + 4, pl.y + pl.h * 0.5 + dripLen * 0.5, dripX + (f3 - 0.5) * 6, pl.y + pl.h * 0.5 + dripLen);
-    ctx.stroke();
   }
 
-    // Sonne (so gross wie ein Spieler): 2x Speed fuer 5 Sekunden
-  if (overlaps(sun, p)) p.boost = BOOST_FRAMES;
+  if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.boost = 0; p.knock = 0; p.knockT = 0; }
 
-  // Pfeil und Bogen einsammeln
+  if (overlaps(sun, p)) p.boost = BOOST_FRAMES;
   if (bow.active && circleRect(bow.x, bow.y, bow.r, p)) {
     bow.active = false;
     p.arrows = BOW_SHOTS;
   }
-
   if (!winner && overlaps(p, flag)) winner = p;
 }
 
@@ -341,66 +261,108 @@ function collidePlayers() {
   p1.x += dir * overlapX / 2;
   p2.x -= dir * overlapX / 2;
   const upper = (p1.y + p1.h / 2) < (p2.y + p2.h / 2) ? p1 : p2;
-  const lower = upper === p1 ? p2 : p1;
   upper.vy = Math.max(upper.vy, 8);
   upper.onGround = false;
-  const pushDir = (upper.x + upper.w / 2) < (lower.x + lower.w / 2) ? -1 : 1;
+  const pushDir = (upper.x + upper.w / 2) < (p2.x + p2.w / 2) ? -1 : 1;
   upper.knock = pushDir * 3;
   upper.knockT = Math.max(upper.knockT, 8);
+}
+
+// ---------- Zeichnen ----------
+function drawPlatform(pl) {
+  const h1 = Math.sin(pl.x * 12.9898 + pl.y * 78.233) * 43758.5453; const f1 = h1 - Math.floor(h1);
+  const h2 = Math.sin(pl.x * 39.346 + pl.y * 11.135) * 12543.123; const f2 = h2 - Math.floor(h2);
+  const h3 = Math.sin(pl.x * 74.7 + pl.y * 37.9) * 9871.441; const f3 = h3 - Math.floor(h3);
+  const cx = pl.x + pl.w / 2;
+  const flackern = 8 + Math.sin(frame * 0.15 + pl.x) * 4;
+
+  // Felskorper mit gezackter Unterkante
+  ctx.beginPath();
+  ctx.moveTo(pl.x, pl.y);
+  ctx.lineTo(pl.x + pl.w, pl.y);
+  ctx.lineTo(pl.x + pl.w, pl.y + pl.h * 0.55);
+  const teeth = 4;
+  for (let i = teeth; i >= 1; i--) {
+    const tx = pl.x + (pl.w / teeth) * (i - 0.5);
+    const ty = pl.y + pl.h * 0.55 + (i % 2 === 0 ? pl.h * 0.75 : pl.h * 0.35);
+    ctx.lineTo(tx, ty);
+    ctx.lineTo(pl.x + (pl.w / teeth) * (i - 1), pl.y + pl.h * 0.55);
+  }
+  ctx.closePath();
+  const rockGrad = ctx.createLinearGradient(0, pl.y, 0, pl.y + pl.h * 1.3);
+  rockGrad.addColorStop(0, "#55555e");
+  rockGrad.addColorStop(1, "#232329");
+  ctx.fillStyle = rockGrad;
+  ctx.fill();
+  ctx.strokeStyle = "#15151a";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // obere Felsplatte
+  ctx.beginPath();
+  ctx.ellipse(cx, pl.y + 3, pl.w / 2, 6, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "#63636e";
+  ctx.fill();
+  ctx.strokeStyle = "#15151a";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // glühender Lava-Spiegel
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, pl.y + 3, pl.w / 2 - 3, 5, 0, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.shadowColor = "#ff7a00";
+  ctx.shadowBlur = flackern;
+  ctx.fillStyle = "#ff7a00";
+  ctx.beginPath(); ctx.ellipse(cx, pl.y + 3, pl.w * 0.34, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#ffd23f";
+  ctx.beginPath(); ctx.ellipse(cx, pl.y + 3, pl.w * 0.2, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#fff3b0";
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (let a = 0; a < Math.PI * 4; a += 0.25) {
+    const rr = (pl.w * 0.3) * (a / (Math.PI * 4));
+    const px = cx + Math.cos(a) * rr, py = pl.y + 3 + Math.sin(a) * rr * 0.28;
+    if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Lava-Rinnsal an der Unterkante
+  const dripX = pl.x + pl.w * (0.3 + f1 * 0.4);
+  const dripLen = 18 + f2 * 26;
+  const dripEndX = dripX + (f3 - 0.5) * 6;
+  const dripEndY = pl.y + pl.h * 0.5 + dripLen;
+  ctx.strokeStyle = "#ff7a00";
+  ctx.lineWidth = 3;
+  ctx.shadowColor = "#ff7a00";
+  ctx.shadowBlur = flackern;
+  ctx.beginPath();
+  ctx.moveTo(dripX, pl.y + pl.h * 0.5);
+  ctx.quadraticCurveTo(dripX + 4, pl.y + pl.h * 0.5 + dripLen * 0.5, dripEndX, dripEndY);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "#ffd23f";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(dripX, pl.y + pl.h * 0.5);
+  ctx.quadraticCurveTo(dripX + 4, pl.y + pl.h * 0.5 + dripLen * 0.5, dripEndX, dripEndY);
+  ctx.stroke();
 }
 
 function draw() {
   if (bgImg.complete && bgImg.naturalWidth > 0) {
     ctx.drawImage(bgImg, 0, 0, W, H);
   } else {
-    ctx.fillStyle = "#8a4a6b";
+    ctx.fillStyle = "#c9e9fb";
     ctx.fillRect(0, 0, W, H);
   }
 
-  for (const pl of platforms) {
-    // Holz-Grundflaeche
-    ctx.beginPath();
-    ctx.roundRect(pl.x, pl.y, pl.w, pl.h, 6);
-    ctx.fillStyle = "#8a6d4f";
-    ctx.fill();
-    ctx.strokeStyle = "#5d4a33";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    // deterministic pro Plattform: Position der Batzen aus Koordinaten ableiten
-    const h1 = Math.sin(pl.x * 12.9898 + pl.y * 78.233) * 43758.5453;
-    const f1 = h1 - Math.floor(h1);
-    const h2 = Math.sin(pl.x * 39.346 + pl.y * 11.135) * 12543.123;
-    const f2 = h2 - Math.floor(h2);
-    const h3 = Math.sin(pl.x * 74.7 + pl.y * 37.9) * 9871.441;
-    const f3 = h3 - Math.floor(h3);
-    // Vulkangestein-Batzen (dunkel, eckig)
-    ctx.fillStyle = "#4a4a52";
-    ctx.beginPath(); ctx.roundRect(pl.x + pl.w * (0.12 + f1 * 0.3), pl.y + 3, Math.max(14, pl.w * 0.22), pl.h - 6, 4); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(pl.x + pl.w * (0.55 + f2 * 0.3), pl.y + 3, Math.max(12, pl.w * 0.2), pl.h - 6, 4); ctx.fill();
-    // Lava-Adern (gluehend) quer durch die Plattform
-    ctx.strokeStyle = "#ff7a00";
-    ctx.lineWidth = 3;
-    ctx.shadowColor = "#ff7a00";
-    ctx.shadowBlur = 8;
-    ctx.beginPath();
-    ctx.moveTo(pl.x + 2, pl.y + pl.h * (0.3 + f3 * 0.4));
-    ctx.lineTo(pl.x + pl.w * 0.4, pl.y + pl.h * (0.6 - f1 * 0.3));
-    ctx.lineTo(pl.x + pl.w * 0.75, pl.y + pl.h * (0.35 + f2 * 0.3));
-    ctx.lineTo(pl.x + pl.w - 2, pl.y + pl.h * (0.55 + f3 * 0.3));
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    // heller Lava-Kern
-    ctx.strokeStyle = "#ffd23f";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(pl.x + 2, pl.y + pl.h * (0.3 + f3 * 0.4));
-    ctx.lineTo(pl.x + pl.w * 0.4, pl.y + pl.h * (0.6 - f1 * 0.3));
-    ctx.lineTo(pl.x + pl.w * 0.75, pl.y + pl.h * (0.35 + f2 * 0.3));
-    ctx.lineTo(pl.x + pl.w - 2, pl.y + pl.h * (0.55 + f3 * 0.3));
-    ctx.stroke();
-  }
+  for (const pl of platforms) drawPlatform(pl);
 
-    drawSun(sun.x + sun.w / 2, sun.y + sun.h / 2, sun.w / 2);
+  drawSun(sun.x + sun.w / 2, sun.y + sun.h / 2, sun.w / 2);
   if (bow.active) drawBowPickup(bow.x, bow.y);
 
   // Fahne oben in der Mitte
@@ -416,14 +378,14 @@ function draw() {
   }
   ctx.strokeStyle = "#333"; ctx.lineWidth = 1; ctx.strokeRect(flag.x, flag.y, cell * 4, cell * 3);
 
-  // Pfeile (Projektile)
+  // Projektile
   ctx.strokeStyle = "#7a4a21";
   ctx.fillStyle = "#7a4a21";
   ctx.lineWidth = 2;
   for (const pr of projectiles) {
     const dir = pr.vx > 0 ? 1 : -1;
     ctx.beginPath();
-    ctx.moveTo(pr.x - dir * 10, pr.y + pr.h / 2);
+    ctx.moveTo(pr.x - dir * 4, pr.y + pr.h / 2);
     ctx.lineTo(pr.x + pr.w - dir * 2, pr.y + pr.h / 2);
     ctx.stroke();
     ctx.beginPath();
@@ -436,18 +398,10 @@ function draw() {
   drawPlayer(p1, spriteP1, "#2266cc");
   drawPlayer(p2, spriteP2, "#cc2244");
 
-  // HUD: verfuegbare Pfeile
+  // HUD
   ctx.font = "bold 16px Arial";
-  if (p1.arrows > 0) {
-    ctx.fillStyle = "#2266cc";
-    ctx.textAlign = "left";
-    ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24);
-  }
-  if (p2.arrows > 0) {
-    ctx.fillStyle = "#cc2244";
-    ctx.textAlign = "right";
-    ctx.fillText("Pfeile: " + p2.arrows + " (M)", W - 12, 24);
-  }
+  if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24); }
+  if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Pfeile: " + p2.arrows + " (M)", W - 12, 24); }
 
   if (winner) {
     ctx.fillStyle = "rgba(0,0,0,0.55)";
