@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, O = Pause, P = Musik an/aus, ESC = Menue</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, G = Pause, P = Musik an/aus, ESC = Menue</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -190,7 +190,7 @@ window.addEventListener("keydown", function (e) {
     if (k >= "1" && k <= "4") selectWorld(parseInt(k));
     return;
   }
-  if (k === "o") { gameState = "paused"; return; }
+  if (k === "g") { gameState = "paused"; return; }
   if (k === "escape") { gameState = "menu"; return; }
   if (k === "p" && window.MusicPlayer) window.MusicPlayer.toggle();
   if (!keysDown[k]) {
