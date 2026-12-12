@@ -296,7 +296,7 @@ function updatePlayer(p) {
   if (p.knockT > 0) {
     p.vx = p.knock;
     p.knockT--;
-  } else if (p.onGround && p.standPl && p.standPl.slippery) {
+  } else if (p.onGround && p.standPl && (p.standPl.slippery || worldCfg.snow)) {
     // Eis: kein abruptes Stoppen, sondern leichtes Nachrutschen
     p.vx = inputVx !== 0 ? inputVx : p.vx * 0.96;
   } else {
