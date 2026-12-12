@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, G = Pause, P = Musik an/aus, ESC = Menue</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, 3: Pfeile+/, 4: Numpad 4/6/8/0, G = Pause, ESC = Menue</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -171,11 +171,19 @@ function makePlayer(x, keys, facing, weapon) {
   return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0, weapon: weapon, standPl: null };
 }
 
-let p1, p2, winner, keysDown;
+let players = [], winner, keysDown, numPlayers = 2, playerBtns = [], curWorld = 2;
+function setupPlayers(n) {
+  const defs = [
+    { x: 30, keys: { left: "a", right: "s", jump: "d", shoot: "f" }, facing: 1, weapon: "arrow", color: "#2266cc", label: "Spieler 1 (Held)" },
+    { x: W - 54, keys: { left: "j", right: "k", jump: "l", shoot: "m" }, facing: -1, weapon: "cannon", color: "#cc2244", label: "Spieler 2 (Marine)" },
+    { x: W / 2 - 80, keys: { left: "arrowleft", right: "arrowright", jump: "arrowup", shoot: "/" }, facing: 1, weapon: "arrow", color: "#22aa66", label: "Spieler 3 (Pfeile)" },
+    { x: W / 2 + 80, keys: { left: "4", right: "6", jump: "8", shoot: "0" }, facing: -1, weapon: "cannon", color: "#aa66cc", label: "Spieler 4 (Numpad)" }
+  ];
+  players = defs.slice(0, n).map((d, i) => { const p = makePlayer(d.x, d.keys, d.facing, d.weapon); p.color = d.color; p.label = d.label; return p; });
+}
 function reset() {
   generateLevel();
-  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1, "arrow");
-  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1, "cannon");
+  setupPlayers(numPlayers);
   winner = null;
   keysDown = {};
   projectiles = [];
@@ -214,6 +222,7 @@ function selectWorld(n) {
         : n === 4
           ? { moving: true, wood: false, snow: false, sand: true, bg: "background/desert.svg" }
           : { moving: true, wood: false, snow: false, sand: false, bg: "background/volcano.svg" };
+    curWorld = n;
     bgImg.src = worldCfg.bg;
     gameState = "playing";
     reset();
@@ -225,6 +234,9 @@ canvas.addEventListener("click", function (e) {
   const mx = (e.clientX - r.left) * (W / r.width);
   const my = (e.clientY - r.top) * (H / r.height);
   if (gameState === "menu") {
+    for (const b of playerBtns) {
+      if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) { numPlayers = b.n; return; }
+    }
     for (const c of menuCards) {
       if (mx >= c.x && mx <= c.x + c.w && my >= c.y && my <= c.y + c.h) { selectWorld(c.n); return; }
     }
@@ -365,17 +377,22 @@ function updatePlayer(p) {
 }
 
 function collidePlayers() {
-  if (!overlaps(p1, p2)) return;
-  const dir = (p1.x + p1.w / 2) < (p2.x + p2.w / 2) ? -1 : 1;
-  const overlapX = Math.min(p1.x + p1.w, p2.x + p2.w) - Math.max(p1.x, p2.x);
-  p1.x += dir * overlapX / 2;
-  p2.x -= dir * overlapX / 2;
-  const upper = (p1.y + p1.h / 2) < (p2.y + p2.h / 2) ? p1 : p2;
-  upper.vy = Math.max(upper.vy, 8);
-  upper.onGround = false;
-  const pushDir = (upper.x + upper.w / 2) < (p2.x + p2.w / 2) ? -1 : 1;
-  upper.knock = pushDir * 3;
-  upper.knockT = Math.max(upper.knockT, 8);
+  for (let i = 0; i < players.length; i++) {
+    for (let j = i + 1; j < players.length; j++) {
+      const a = players[i], b = players[j];
+      if (!overlaps(a, b)) continue;
+      const dir = (a.x + a.w / 2) < (b.x + b.w / 2) ? -1 : 1;
+      const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      a.x += dir * overlapX / 2;
+      b.x -= dir * overlapX / 2;
+      const upper = (a.y + a.h / 2) < (b.y + b.h / 2) ? a : b;
+      upper.vy = Math.max(upper.vy, 8);
+      upper.onGround = false;
+      const other = upper === a ? b : a;
+      upper.knock = ((upper.x + upper.w / 2) < (other.x + other.w / 2) ? -1 : 1) * 3;
+      upper.knockT = Math.max(upper.knockT, 8);
+    }
+  }
 }
 
 // ---------- Zeichnen ----------
@@ -593,8 +610,7 @@ function draw() {
     }
   }
 
-  drawPlayer(p1, spriteP1, "#2266cc");
-  drawPlayer(p2, spriteP2, "#cc2244");
+  for (const p of players) drawPlayer(p, p.weapon === "arrow" ? spriteP1 : spriteP2, p.color);
 
   // HUD
   ctx.font = "bold 16px Arial";
@@ -676,11 +692,30 @@ function draw() {
     ctx.fillStyle = "#fff";
     ctx.font = "bold 42px Arial";
     ctx.textAlign = "center";
-    const name = winner === p1 ? "Spieler 1 (Held)" : "Spieler 2 (Marine)";
-    ctx.fillText(name + " gewinnt!", W / 2, H / 2 - 10);
-    ctx.font = "22px Arial";
-    ctx.fillText("Zeit: " + tstr, W / 2, H / 2 + 34);
-    ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 64);
+    if (players.length === 1) {
+      // 1-Spieler-Modus: gegen die Zeit, Bestzeit merken
+      const secs1 = levelTime / 60;
+      const key = "bestzeit_w" + curWorld;
+      let best = null;
+      try { best = parseFloat(localStorage.getItem(key)); } catch (e) {}
+      let bestStr = "";
+      if (!best || secs1 < best) {
+        best = secs1;
+        try { localStorage.setItem(key, String(best)); } catch (e) {}
+        bestStr = "NEUE BESTZEIT!";
+      } else {
+        bestStr = "Bestzeit: " + best.toFixed(1) + " s";
+      }
+      ctx.fillText("GESCHAFFT!", W / 2, H / 2 - 10);
+      ctx.font = "22px Arial";
+      ctx.fillText("Deine Zeit: " + secs1.toFixed(1) + " s - " + bestStr, W / 2, H / 2 + 34);
+      ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 64);
+    } else {
+      ctx.fillText(winner.label + " gewinnt!", W / 2, H / 2 - 10);
+      ctx.font = "22px Arial";
+      ctx.fillText("Zeit: " + tstr, W / 2, H / 2 + 34);
+      ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 64);
+    }
   }
 }
 
@@ -779,10 +814,26 @@ function drawMenu() {
   ctx.fillText("WELT AUSWAEHLEN", W / 2, 92);
   ctx.font = "18px Arial";
   ctx.fillStyle = "#9fb2d8";
-  ctx.fillText("Klicken oder Taste 1-4 druecken zum Spielen", W / 2, 124);
+  ctx.fillText("Welt waehlen (Taste 1-4 oder Klick)", W / 2, 124);
+  // Spielerwahl 1-4
+  playerBtns = [];
+  ctx.font = "bold 16px Arial"; ctx.fillStyle = "#9fb2d8"; ctx.textAlign = "right";
+  ctx.fillText("SPIELER:", W / 2 - 128, 156);
+  ctx.textAlign = "center";
+  for (let i = 1; i <= 4; i++) {
+    const bx = W / 2 - 116 + (i - 1) * 60, by = 136, bw = 52, bh = 30;
+    playerBtns.push({ x: bx, y: by, w: bw, h: bh, n: i });
+    ctx.fillStyle = numPlayers === i ? "#ffd21f" : "rgba(255,255,255,0.15)";
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 8); ctx.fill();
+    ctx.strokeStyle = numPlayers === i ? "#ffd21f" : "rgba(255,255,255,0.4)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = numPlayers === i ? "#1c2340" : "#fff"; ctx.font = "bold 17px Arial";
+    ctx.fillText(String(i), bx + bw / 2, by + 21);
+  }
+  ctx.font = "13px Arial"; ctx.fillStyle = "#9fb2d8";
+  ctx.fillText("1 Spieler = gegen die Zeit", W / 2, 186);
 
-  const cw = 200, ch = 280, gap = 20;
-  const x0 = (W - (4 * cw + 3 * gap)) / 2, y0 = 160;
+  const cw = 200, ch = 255, gap = 20;
+  const x0 = (W - (4 * cw + 3 * gap)) / 2, y0 = 200;
   for (let n = 1; n <= 4; n++) {
     const x = x0 + (n - 1) * (cw + gap), y = y0;
     menuCards.push({ x: x, y: y, w: cw, h: ch, n: n });
@@ -888,11 +939,10 @@ function loop() {
       }
     }
     updatePlatforms();
-    updatePlayer(p1);
-    updatePlayer(p2);
+    for (const p of players) updatePlayer(p);
     if (worldCfg.sand && storm.active) {
       const s = { x: storm.x - storm.r, y: storm.y - storm.r, w: storm.r * 2, h: storm.r * 2 };
-      for (const p of [p1, p2]) {
+      for (const p of players) {
         if (p.knockT <= 0 && overlaps(p, s)) {
           p.knock = (p.x + p.w / 2 < storm.x ? -1 : 1) * 15;
           p.knockT = 26;
