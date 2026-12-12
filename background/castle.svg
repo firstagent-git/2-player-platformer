@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ec8f7"/>
+      <stop offset="0.7" stop-color="#c9e9fb"/>
+      <stop offset="1" stop-color="#eaf7ff"/>
+    </linearGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d9d2c4"/>
+      <stop offset="1" stop-color="#b8ae9c"/>
+    </linearGradient>
+    <linearGradient id="roof" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f6fb5"/>
+      <stop offset="1" stop-color="#2c4f86"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <!-- Wolken -->
+  <g fill="#ffffff" opacity="0.9">
+    <ellipse cx="150" cy="70" rx="55" ry="18"/>
+    <ellipse cx="195" cy="60" rx="40" ry="15"/>
+    <ellipse cx="700" cy="50" rx="60" ry="18"/>
+    <ellipse cx="750" cy="42" rx="38" ry="13"/>
+    <ellipse cx="420" cy="105" rx="45" ry="14"/>
+  </g>
+  <!-- ferne Huegel -->
+  <path d="M0 430 Q 160 360 340 425 T 700 420 T 960 415 L960 540 L0 540 Z" fill="#9fd08a"/>
+  <path d="M0 460 Q 220 410 480 455 T 960 450 L960 540 L0 540 Z" fill="#7cb968"/>
+  <!-- Schloss (mittig im Hintergrund) -->
+  <g>
+    <!-- Seitentuerme -->
+    <rect x="330" y="240" width="60" height="180" fill="url(#wall)" stroke="#8d8474" stroke-width="2"/>
+    <rect x="570" y="240" width="60" height="180" fill="url(#wall)" stroke="#8d8474" stroke-width="2"/>
+    <path d="M322 240 L360 170 L398 240 Z" fill="url(#roof)" stroke="#22385e" stroke-width="2"/>
+    <path d="M562 240 L600 170 L638 240 Z" fill="url(#roof)" stroke="#22385e" stroke-width="2"/>
+    <!-- Hauptturm -->
+    <rect x="440" y="170" width="80" height="250" fill="url(#wall)" stroke="#8d8474" stroke-width="2"/>
+    <path d="M430 170 L480 80 L530 170 Z" fill="url(#roof)" stroke="#22385e" stroke-width="2"/>
+    <!-- Fahne auf dem Hauptturm -->
+    <line x1="480" y1="80" x2="480" y2="52" stroke="#5d4a33" stroke-width="3"/>
+    <rect x="480" y="52" width="26" height="16" fill="#d33" stroke="#8d1f1f" stroke-width="1"/>
+    <!-- Kurtine / Mauer -->
+    <rect x="380" y="300" width="200" height="120" fill="url(#wall)" stroke="#8d8474" stroke-width="2"/>
+    <!-- Zinnen -->
+    <g fill="#cfc7b6" stroke="#8d8474" stroke-width="1.5">
+      <rect x="380" y="286" width="20" height="16"/><rect x="410" y="286" width="20" height="16"/>
+      <rect x="440" y="286" width="20" height="16"/><rect x="470" y="286" width="20" height="16"/>
+      <rect x="500" y="286" width="20" height="16"/><rect x="530" y="286" width="20" height="16"/><rect x="560" y="286" width="20" height="16"/>
+    </g>
+    <!-- Tor -->
+    <path d="M455 420 L455 360 Q480 335 505 360 L505 420 Z" fill="#5d4a33" stroke="#3e3122" stroke-width="2"/>
+    <!-- Fenster -->
+    <g fill="#3a4a63" stroke="#22385e" stroke-width="1.5">
+      <rect x="350" y="270" width="14" height="24" rx="6"/>
+      <rect x="370" y="270" width="14" height="24" rx="6"/>
+      <rect x="590" y="270" width="14" height="24" rx="6"/>
+      <rect x="610" y="270" width="14" height="24" rx="6"/>
+      <rect x="470" y="200" width="20" height="30" rx="9"/>
+      <rect x="410" y="330" width="16" height="24" rx="7"/>
+      <rect x="534" y="330" width="16" height="24" rx="7"/>
+    </g>
+  </g>
+  <!-- Bodenstreifen -->
+  <rect x="0" y="500" width="960" height="40" fill="#8a6d4f"/>
+</svg>
