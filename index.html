@@ -310,9 +310,9 @@ function collidePlayers() {
 
 // ---------- Zeichnen ----------
 function drawPlatform(pl) {
-  const h1 = Math.sin(pl.x * 12.9898 + pl.y * 78.233) * 43758.5453; const f1 = h1 - Math.floor(h1);
-  const h2 = Math.sin(pl.x * 39.346 + pl.y * 11.135) * 12543.123; const f2 = h2 - Math.floor(h2);
-  const h3 = Math.sin(pl.x * 74.7 + pl.y * 37.9) * 9871.441; const f3 = h3 - Math.floor(h3);
+  const h1 = Math.sin(pl.y * 12.9898 + pl.w * 78.233 + pl.h * 3.1) * 43758.5453; const f1 = h1 - Math.floor(h1);
+  const h2 = Math.sin(pl.y * 39.346 + pl.w * 11.135 + pl.h * 7.7) * 12543.123; const f2 = h2 - Math.floor(h2);
+  const h3 = Math.sin(pl.y * 74.7 + pl.w * 37.9 + pl.h * 5.3) * 9871.441; const f3 = h3 - Math.floor(h3);
   const cx = pl.x + pl.w / 2;
   const flackern = 8 + Math.sin(frame * 0.15 + pl.x) * 4;
 
