@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, P = Musik an/aus, ESC = Menue</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, Q/U = Rutschen, P = Musik an/aus, ESC = Menue</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -41,6 +41,7 @@ let menuHint = "";
 let menuHintT = 0;
 let menuCards = [];
 let worldCfg = { moving: true, wood: false, bg: "background/volcano.svg" };
+let wind = { active: false, dir: 1, t: 0, next: 300 };
 
 // ---------- Grafiken (eigene Dateien) ----------
 const spriteP1 = new Image();
@@ -170,8 +171,8 @@ function makePlayer(x, keys, facing, weapon) {
 let p1, p2, winner, keysDown;
 function reset() {
   generateLevel();
-  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1, "arrow");
-  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1, "cannon");
+  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f", slide: "q" }, 1, "arrow");
+  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m", slide: "u" }, -1, "cannon");
   winner = null;
   keysDown = {};
   projectiles = [];
@@ -294,15 +295,18 @@ function updatePlayer(p) {
   let inputVx = 0;
   if (keysDown[p.keys.left]) { inputVx = -speed; p.facing = -1; }
   if (keysDown[p.keys.right]) { inputVx = speed; p.facing = 1; }
+  p.sliding = keysDown[p.keys.slide] && p.onGround && p.knockT <= 0;
+  const slideBoost = p.sliding ? 1.7 : 1;
   if (p.knockT > 0) {
     p.vx = p.knock;
     p.knockT--;
   } else if (p.onGround && p.standPl && p.standPl.slippery) {
     // Eis: kein abruptes Stoppen, sondern leichtes Nachrutschen
-    p.vx = inputVx !== 0 ? inputVx : p.vx * 0.96;
+    p.vx = inputVx !== 0 ? inputVx * slideBoost : p.vx * 0.96;
   } else {
-    p.vx = inputVx;
+    p.vx = inputVx * slideBoost;
   }
+  if (wind.active) p.vx += wind.dir * 0.18; // Windstoss schiebt zur Seite
   if (keysDown[p.keys.jump] && p.onGround) {
     p.vy = p.boost > 0 ? JUMP * 1.5 : JUMP;
     p.onGround = false;
@@ -577,13 +581,30 @@ function draw() {
     }
   }
 
-  drawPlayer(p1, spriteP1, "#2266cc");
-  drawPlayer(p2, spriteP2, "#cc2244");
+  drawPlayerW(p1, spriteP1, "#2266cc");
+  drawPlayerW(p2, spriteP2, "#cc2244");
 
   // HUD
   ctx.font = "bold 16px Arial";
   if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24); }
   if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Kugeln: " + p2.arrows + " (M)", W - 12, 24); }
+
+  // Windstoesse: Streifen + Anzeige
+  if (wind.active) {
+    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 14; i++) {
+      const wy = 40 + ((i * 67) % (H - 80));
+      const wx = ((i * 211 + frame * 9 * wind.dir) % (W + 120)) - 60;
+      const sx = wind.dir > 0 ? wx : wx - 60;
+      ctx.beginPath(); ctx.moveTo(sx, wy); ctx.lineTo(sx + 60 * wind.dir, wy); ctx.stroke();
+    }
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.beginPath(); ctx.roundRect(W - 150, 40, 138, 26, 8); ctx.fill();
+    ctx.fillStyle = "#bfe3ff"; ctx.font = "bold 16px Arial"; ctx.textAlign = "right";
+    ctx.fillText("WIND " + (wind.dir > 0 ? ">>" : "<<"), W - 24, 58);
+    ctx.textAlign = "center";
+  }
 
   // Zeitanzeige oben in der Mitte
   const secs = Math.floor(levelTime / 60);
@@ -636,6 +657,17 @@ function drawCannonPickup(x, y) {
   ctx.beginPath(); ctx.arc(x - 4, y + 7, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#3a3a3a";
   ctx.beginPath(); ctx.arc(x - 4, y + 7, 2, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawPlayerW(p, img, fallbackColor) {
+  if (p.sliding) {
+    const oh = p.h, oy = p.y;
+    p.h = 13; p.y += oh - 13;
+    drawPlayer(p, img, fallbackColor);
+    p.h = oh; p.y = oy;
+  } else {
+    drawPlayer(p, img, fallbackColor);
+  }
 }
 
 function drawPlayer(p, img, fallbackColor) {
@@ -794,6 +826,8 @@ function loop() {
   if (menuHintT > 0) menuHintT--;
   if (gameState === "playing" && !winner) {
     levelTime++;
+    if (wind.active) { wind.t--; if (wind.t <= 0) wind.active = false; }
+    else { wind.next--; if (wind.next <= 0) { wind.active = true; wind.dir = Math.random() < 0.5 ? -1 : 1; wind.t = rand(120, 200); wind.next = rand(420, 780); } }
     updatePlatforms();
     updatePlayer(p1);
     updatePlayer(p2);
