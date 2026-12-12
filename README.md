@@ -18,8 +18,8 @@ Neustart / neues Level: R
 
 ## Power-ups
 
-- **Sonne:** Wer sie beruehrt, ist 5 Sekunden lang 2x so schnell
-- **Pfeil und Bogen:** Wer das Power-up einsammelt, erhaelt 3 Pfeile. Mit der Schuss-Taste (F bzw. M) kann der andere Spieler abgeschossen werden und wird zurueckgestossen
+- **Sonne:** so gross wie ein Spieler (24x36). Wer sie beruehrt, ist 5 Sekunden lang 2x so schnell
+- **Pfeil und Bogen:** Wer das Power-up einsammelt, erhaelt 3 Pfeile. Mit der Schuss-Taste (F bzw. M) kann der andere Spieler abgeschossen werden; der Treffer stoesst ihn zurueck und nach oben
 
 ## Sprites
 
