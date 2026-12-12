@@ -19,7 +19,7 @@ Neustart / neues Level: R
 ## Power-ups
 
 - **Sonne:** so gross wie ein Spieler (24x36). Wer sie beruehrt, springt 5 Sekunden lang **2x so hoch**
-- **Pfeil und Bogen:** Wer das Power-up einsammelt, erhaelt 3 Pfeile. Mit der Schuss-Taste (F bzw. M) kann der andere Spieler abgeschossen werden; der Treffer stoesst ihn zurueck und nach oben
+- **Kanone:** Wer das Power-up einsammelt, erhaelt 3 Kanonenkugeln. Mit der Schuss-Taste (F bzw. M) kann der andere Spieler abgeschossen werden; der Treffer stoesst ihn stark zurueck und nach oben
 
 ## Grafik-Dateien (eigenstaendig gezeichnet)
 
@@ -35,7 +35,7 @@ Bei jedem Spielstart und bei jedem Druck auf **R** wird das Level neu generiert:
 - Plattformen werden zufaellig angeordnet und ueberlappen sich nie (Mindestabstand 10px)
 - Unter Plattformen ist immer genug Platz zum Durchlaufen (mind. 40px)
 - Eine Kette springbarer Plattformen garantiert, dass die Fahne immer erreichbar ist
-- Sonne und Bogen sitzen auf zufaelligen Plattformen
+- Sonne und Kanone sitzen auf zufaelligen Plattformen
 - Plattformen haben zufaellige Looks: Holz, dunkles **Vulkangestein** mit Rissen oder **gluehende Lava**
 
 ## Spielen
