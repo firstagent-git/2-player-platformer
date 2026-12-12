@@ -243,7 +243,7 @@ function updatePlatforms() {
       if (pl.state === "solid") {
         const standing = (p1.standPl === pl && p1.onGround) || (p2.standPl === pl && p2.onGround);
         pl.standT = standing ? pl.standT + 1 : 0;
-        if (pl.standT > 60) { pl.state = "gone"; pl.respawn = 60; pl.standT = 0; } // >1 Sekunde -> zerfaellt zu Staub
+        if (pl.standT > 120) { pl.state = "gone"; pl.respawn = 60; pl.standT = 0; } // >2 Sekungen -> zerfaellt zu Staub, nach 1s wieder da
       } else if (pl.state === "gone") {
         pl.respawn--;
         if (pl.respawn <= 0) { pl.state = "solid"; pl.standT = 0; } // nach 1 Sekunde wieder da
