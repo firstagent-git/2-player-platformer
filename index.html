@@ -15,7 +15,7 @@
 <body>
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
-  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, 3: Pfeile+/, 4: Numpad 4/6/8/0, G = Pause, ESC = Menue</div>
+  <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, 3: C/V/B/N, 4: Numpad 4/6/8/0, G = Pause, ESC = Menue</div>
 </div>
 <script src="sound/music.js"></script>
 <script>
@@ -176,7 +176,7 @@ function setupPlayers(n) {
   const defs = [
     { x: 30, keys: { left: "a", right: "s", jump: "d", shoot: "f" }, facing: 1, weapon: "arrow", color: "#2266cc", label: "Spieler 1 (Held)" },
     { x: W - 54, keys: { left: "j", right: "k", jump: "l", shoot: "m" }, facing: -1, weapon: "cannon", color: "#cc2244", label: "Spieler 2 (Marine)" },
-    { x: W / 2 - 80, keys: { left: "arrowleft", right: "arrowright", jump: "arrowup", shoot: "/" }, facing: 1, weapon: "arrow", color: "#22aa66", label: "Spieler 3 (Pfeile)" },
+    { x: W / 2 - 80, keys: { left: "c", right: "v", jump: "b", shoot: "n" }, facing: 1, weapon: "arrow", color: "#22aa66", label: "Spieler 3 (C/V/B/N)" },
     { x: W / 2 + 80, keys: { left: "4", right: "6", jump: "8", shoot: "0" }, facing: -1, weapon: "cannon", color: "#aa66cc", label: "Spieler 4 (Numpad)" }
   ];
   players = defs.slice(0, n).map((d, i) => { const p = makePlayer(d.x, d.keys, d.facing, d.weapon); p.color = d.color; p.label = d.label; return p; });
