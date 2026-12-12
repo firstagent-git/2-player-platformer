@@ -18,7 +18,7 @@ Neustart / neues Level: R
 
 ## Power-ups
 
-- **Sonne:** so gross wie ein Spieler (24x36). Wer sie beruehrt, ist 5 Sekunden lang 2x so schnell
+- **Sonne:** so gross wie ein Spieler (24x36). Wer sie beruehrt, springt 5 Sekunden lang **2x so hoch**
 - **Pfeil und Bogen:** Wer das Power-up einsammelt, erhaelt 3 Pfeile. Mit der Schuss-Taste (F bzw. M) kann der andere Spieler abgeschossen werden; der Treffer stoesst ihn zurueck und nach oben
 
 ## Grafik-Dateien (eigenstaendig gezeichnet)
