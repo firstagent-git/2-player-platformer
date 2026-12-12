@@ -35,6 +35,7 @@ const SHOT_COOLDOWN = 25;
 const ARROW_SPEED = 8;
 const SUN_W = 24, SUN_H = 36;
 let frame = 0;
+let levelTime = 0;
 
 // ---------- Grafiken (eigene Dateien) ----------
 const spriteP1 = new Image();
@@ -169,6 +170,7 @@ function reset() {
   winner = null;
   keysDown = {};
   projectiles = [];
+  levelTime = 0;
 }
 reset();
 
@@ -475,6 +477,16 @@ function draw() {
   if (p1.arrows > 0) { ctx.fillStyle = "#2266cc"; ctx.textAlign = "left"; ctx.fillText("Pfeile: " + p1.arrows + " (F)", 12, 24); }
   if (p2.arrows > 0) { ctx.fillStyle = "#cc2244"; ctx.textAlign = "right"; ctx.fillText("Kugeln: " + p2.arrows + " (M)", W - 12, 24); }
 
+  // Zeitanzeige oben in der Mitte
+  const secs = Math.floor(levelTime / 60);
+  const tstr = (Math.floor(secs / 60) < 10 ? "0" : "") + Math.floor(secs / 60) + ":" + (secs % 60 < 10 ? "0" : "") + (secs % 60);
+  ctx.font = "bold 18px Arial";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.beginPath(); ctx.roundRect(W / 2 - 46, 8, 92, 26, 8); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillText(tstr, W / 2, 27);
+
   if (winner) {
     ctx.fillStyle = "rgba(0,0,0,0.55)";
     ctx.fillRect(0, 0, W, H);
@@ -484,7 +496,8 @@ function draw() {
     const name = winner === p1 ? "Spieler 1 (Held)" : "Spieler 2 (Marine)";
     ctx.fillText(name + " gewinnt!", W / 2, H / 2 - 10);
     ctx.font = "22px Arial";
-    ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 34);
+    ctx.fillText("Zeit: " + tstr, W / 2, H / 2 + 34);
+    ctx.fillText("R druecken fuer neues Level", W / 2, H / 2 + 64);
   }
 }
 
@@ -569,6 +582,7 @@ function drawSun(cx, cy, r) {
 function loop() {
   frame++;
   if (!winner) {
+    levelTime++;
     updatePlatforms();
     updatePlayer(p1);
     updatePlayer(p2);
