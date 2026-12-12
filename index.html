@@ -44,7 +44,7 @@ let worldCfg = { moving: true, wood: false, bg: "background/volcano.svg" };
 let storm = { active: false, x: 0, y: 0, r: 36, tx: 0, ty: 0, next: 400 };
 let pauseBtn = { x: W - 100, y: 8, w: 92, h: 26 };
 let pauseUi = null;
-let boss = { active: false, hp: 3, x: 0, y: 0, w: 70, h: 50, vx: 2, shootT: 90 };
+let boss = { active: false, hp: 3, x: 0, y: 0, w: 110, h: 72, vx: 2, shootT: 90 };
 let introT = 0;
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
@@ -192,7 +192,7 @@ function reset() {
   generateLevel();
   bow.active = numPlayers > 1 || !!worldCfg.boss; // Bogen/Kanone nur im Mehrspieler- oder Boss-Modus
   if (worldCfg.boss) flag = { x: -100, y: -100, w: 34, h: 70 }; // im Boss-Level zaehlt nur der Boss
-  boss.active = !!worldCfg.boss; boss.hp = 3; boss.x = W / 2 - 35; boss.y = 90; boss.vx = 2; boss.shootT = 90;
+  boss.active = !!worldCfg.boss; boss.hp = 3; boss.x = W / 2 - 55; boss.y = 80; boss.vx = 2; boss.shootT = 90;
   setupPlayers(numPlayers);
   winner = null;
   keysDown = {};
@@ -660,37 +660,57 @@ function draw() {
   }
 
   if (worldCfg.boss && boss.active) {
-    // Boss als Roboter (Boeser KI Hades)
-    // Antenne mit rotem Licht
-    ctx.strokeStyle = "#888"; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(boss.x + boss.w / 2, boss.y); ctx.lineTo(boss.x + boss.w / 2, boss.y - 14); ctx.stroke();
-    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#881111";
-    ctx.beginPath(); ctx.arc(boss.x + boss.w / 2, boss.y - 17, 5, 0, Math.PI * 2); ctx.fill();
-    // Metall-Kopf
-    const bg = ctx.createLinearGradient(0, boss.y, 0, boss.y + boss.h);
-    bg.addColorStop(0, "#9aa2ad"); bg.addColorStop(0.5, "#6b7280"); bg.addColorStop(1, "#454b57");
-    ctx.fillStyle = bg;
-    ctx.beginPath(); ctx.roundRect(boss.x, boss.y, boss.w, boss.h, 10); ctx.fill();
-    ctx.strokeStyle = "#2b2f38"; ctx.lineWidth = 3; ctx.stroke();
-    // Nieten
-    ctx.fillStyle = "#2b2f38";
-    ctx.beginPath();
-    ctx.arc(boss.x + 8, boss.y + 8, 2.5, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 8, boss.y + 8, 2.5, 0, Math.PI * 2);
-    ctx.arc(boss.x + 8, boss.y + boss.h - 8, 2.5, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 8, boss.y + boss.h - 8, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    // Rote Augen
-    ctx.fillStyle = "#ff2222";
-    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.beginPath(); ctx.arc(boss.x + 22, boss.y + 22, 3, 0, Math.PI * 2); ctx.arc(boss.x + boss.w - 22, boss.y + 22, 3, 0, Math.PI * 2); ctx.fill();
-    // Mund-Gitter
-    ctx.fillStyle = "#2b2f38";
-    ctx.beginPath(); ctx.roundRect(boss.x + 16, boss.y + boss.h - 14, boss.w - 32, 8, 3); ctx.fill();
-    ctx.strokeStyle = "#9aa2ad"; ctx.lineWidth = 1.5;
-    for (let mx = boss.x + 22; mx < boss.x + boss.w - 18; mx += 8) {
-      ctx.beginPath(); ctx.moveTo(mx, boss.y + boss.h - 13); ctx.lineTo(mx, boss.y + boss.h - 7); ctx.stroke();
+    // Boss als Roboter-Bestie (Boeser KI Hades) - Metallpanzer, leuchtende Augen, Kiefer
+    const bx = boss.x, by = boss.y, bw = boss.w, bh = boss.h;
+    const metal = ctx.createLinearGradient(0, by, 0, by + bh);
+    metal.addColorStop(0, "#aab3bf"); metal.addColorStop(0.5, "#707a88"); metal.addColorStop(1, "#3d434e");
+    const step = Math.sin(frame * 0.2) * 3;
+    // Schwanz
+    ctx.strokeStyle = "#565f6c"; ctx.lineWidth = 7; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(bx + 8, by + bh * 0.35); ctx.quadraticCurveTo(bx - 22, by + 10 + step, bx - 34, by - 6 + step); ctx.stroke();
+    ctx.fillStyle = "#ff3333";
+    ctx.beginPath(); ctx.arc(bx - 34, by - 6 + step, 4, 0, Math.PI * 2); ctx.fill();
+    // Beine (4, animiert)
+    ctx.strokeStyle = "#4a525e"; ctx.lineWidth = 8;
+    const legX = [bx + 20, bx + 42, bx + 68, bx + 90];
+    for (let li = 0; li < 4; li++) {
+      const sw = (li % 2 === 0 ? step : -step);
+      ctx.beginPath(); ctx.moveTo(legX[li], by + bh - 18); ctx.lineTo(legX[li] + sw, by + bh + 8); ctx.stroke();
     }
-    // HP
+    // Panzer-Koerper
+    ctx.fillStyle = metal;
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh - 12, 14); ctx.fill();
+    ctx.strokeStyle = "#23272e"; ctx.lineWidth = 3; ctx.stroke();
+    // Panzerplatten-Linien + Nieten
+    ctx.strokeStyle = "rgba(35,39,46,0.6)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(bx + bw * 0.33, by + 4); ctx.lineTo(bx + bw * 0.33, by + bh - 16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + bw * 0.66, by + 4); ctx.lineTo(bx + bw * 0.66, by + bh - 16); ctx.stroke();
+    ctx.fillStyle = "#23272e";
+    for (const nx of [bx + 8, bx + bw - 8]) for (const ny of [by + 8, by + bh - 22]) { ctx.beginPath(); ctx.arc(nx, ny, 2.5, 0, Math.PI * 2); ctx.fill(); }
+    // Kopf mit Kiefer (rechts)
+    ctx.fillStyle = metal;
+    ctx.beginPath(); ctx.roundRect(bx + bw - 34, by - 6, 44, 34, 8); ctx.fill();
+    ctx.strokeStyle = "#23272e"; ctx.lineWidth = 3; ctx.stroke();
+    // aufgerissener Kiefer
+    ctx.fillStyle = "#5b6470";
+    ctx.beginPath(); ctx.moveTo(bx + bw - 30, by + 26); ctx.lineTo(bx + bw + 6, by + 34); ctx.lineTo(bx + bw - 26, by + 34); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#23272e"; ctx.lineWidth = 2; ctx.stroke();
+    // Zaehne
+    ctx.fillStyle = "#e8e4d8";
+    for (let t = 0; t < 3; t++) {
+      ctx.beginPath(); ctx.moveTo(bx + bw - 24 + t * 9, by + 26); ctx.lineTo(bx + bw - 21 + t * 9, by + 32); ctx.lineTo(bx + bw - 18 + t * 9, by + 26); ctx.closePath(); ctx.fill();
+    }
+    // glühende rote Augen
+    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#ff8866";
+    ctx.beginPath(); ctx.arc(bx + bw - 18, by + 6, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(bx + bw - 18, by + 6, 2.2, 0, Math.PI * 2); ctx.fill();
+    // Antenne
+    ctx.strokeStyle = "#888"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(bx + bw * 0.5, by); ctx.lineTo(bx + bw * 0.5, by - 12); ctx.stroke();
+    ctx.fillStyle = (Math.floor(frame / 15) % 2 === 0) ? "#ff3333" : "#881111";
+    ctx.beginPath(); ctx.arc(bx + bw * 0.5, by - 15, 4, 0, Math.PI * 2); ctx.fill();
+    // HP + Leben
     ctx.fillStyle = "#ff5555"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
     ctx.fillText("BOSS " + "♥".repeat(Math.max(0, boss.hp)), 12, 44);
     ctx.font = "bold 15px Arial";
