@@ -1,31 +1,33 @@
-// sound/music.js - eigene, original komponierte Hintergrundmusik (Ocarina-artig)
-// KEIN Salias Lied / kein Nintendo-Material, sondern eine neue Melodie im Wald-Stil.
-// Format: [Note, Dauer in Schlaegen] - Note als Frequenzname oder Hz-Zahl
+// sound/music.js - eigene, original komponierte Hintergrundmusik (Ocarina-artig, zweistimmig)
+// KEIN Nintendo-Material, sondern eine neue Melodie im Wald-Stil.
 window.GAME_MUSIC = {
-  bpm: 112,
-  loop: true,
-  // [Frequenz in Hz, Dauer in Vierteln]
-  notes: [
-    [587.33, 1], [659.25, 0.5], [698.46, 0.5], [880.00, 1],   // D5 E5 F5 A5
-    [783.99, 1], [698.46, 0.5], [659.25, 0.5], [587.33, 1],   // G5 F5 E5 D5
-    [523.25, 1], [587.33, 0.5], [659.25, 0.5], [698.46, 1],   // C5 D5 E5 F5
-    [659.25, 1.5], [587.33, 0.5], [523.25, 2],                  // E5 D5 C5
+  bpm: 108,
+  melody: [
+    [587.33, 1], [659.25, 0.5], [698.46, 0.5], [880.00, 1],
+    [783.99, 1], [698.46, 0.5], [659.25, 0.5], [587.33, 1],
+    [523.25, 1], [587.33, 0.5], [659.25, 0.5], [698.46, 1],
+    [659.25, 1.5], [587.33, 0.5], [523.25, 2],
     [587.33, 1], [659.25, 0.5], [698.46, 0.5], [880.00, 1],
     [1046.50, 1], [880.00, 0.5], [783.99, 0.5], [698.46, 1],
-    [659.25, 1], [698.46, 0.5], [783.99, 0.5], [880.00, 1.5],
-    [783.99, 0.5], [0, 2]
+    [659.25, 1], [698.46, 0.5], [783.99, 0.5], [880.00, 1.5], [783.99, 0.5],
+    [0, 2]
+  ],
+  // Bass-Begleitung (eine Oktave tiefer, dezente Grundtoene)
+  bass: [
+    [146.83, 2], [130.81, 2], [174.61, 2], [146.83, 2],
+    [146.83, 2], [164.81, 2], [196.00, 2], [146.83, 2]
   ]
 };
 
-// Einfacher WebAudio-Player (kein Copyright-Material, alles synthetisch)
 window.MusicPlayer = {
-  ctx: null, playing: false, timer: null, idx: 0,
+  ctx: null, playing: false, timer: null, idx: 0, bassIdx: 0, nextTime: 0,
   start: function () {
     if (this.playing) return;
     if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
     this.ctx.resume();
     this.playing = true;
-    this.idx = 0;
+    this.idx = 0; this.bassIdx = 0;
+    this.nextTime = this.ctx.currentTime + 0.1;
     this.schedule();
   },
   stop: function () {
@@ -36,26 +38,33 @@ window.MusicPlayer = {
   schedule: function () {
     if (!this.playing) return;
     const m = window.GAME_MUSIC;
-    const note = m.notes[this.idx];
-    const dur = (60 / m.bpm) * note[1];
-    if (note[0] > 0) this.playNote(note[0], dur);
-    this.idx = (this.idx + 1) % m.notes.length;
-    this.timer = setTimeout(() => this.schedule(), dur * 1000);
+    const beat = 60 / m.bpm;
+    // immer ein Stueck voraus planen, damit nichts stockt
+    while (this.nextTime < this.ctx.currentTime + 0.3) {
+      const note = m.melody[this.idx];
+      const dur = beat * note[1];
+      if (note[0] > 0) this.playNote(note[0], this.nextTime, dur, 0.16, "sine");
+      const bnote = m.bass[this.bassIdx % m.bass.length];
+      const bdur = beat * bnote[1];
+      if (bnote[0] > 0) this.playNote(bnote[0], this.nextTime, bdur, 0.07, "triangle");
+      this.bassIdx++;
+      this.nextTime += dur;
+      this.idx = (this.idx + 1) % m.melody.length;
+    }
+    this.timer = setTimeout(() => this.schedule(), 100);
   },
-  playNote: function (freq, dur) {
+  playNote: function (freq, t, dur, vol, type) {
     const ctx = this.ctx;
-    const t = ctx.currentTime;
-    // Ocarina-aehnlich: Sinus + leichte Schwebung
     const osc = ctx.createOscillator();
     const osc2 = ctx.createOscillator();
     const gain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
-    osc.type = "sine"; osc.frequency.value = freq;
-    osc2.type = "sine"; osc2.frequency.value = freq * 1.005;
-    filter.type = "lowpass"; filter.frequency.value = 2200;
+    osc.type = type; osc.frequency.value = freq;
+    osc2.type = "sine"; osc2.frequency.value = freq * 1.004; // leichte Schwebung wie bei einer Ocarina
+    filter.type = "lowpass"; filter.frequency.value = 2400;
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
-    gain.gain.setValueAtTime(0.18, t + dur * 0.7);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.04);
+    gain.gain.setValueAtTime(vol, t + dur * 0.7);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(filter); osc2.connect(filter);
     filter.connect(gain); gain.connect(ctx.destination);
