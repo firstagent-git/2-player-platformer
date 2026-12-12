@@ -155,7 +155,6 @@ reset();
 
 window.addEventListener("keydown", function (e) {
   const k = e.key.toLowerCase();
-  if (window.MusicPlayer && !window.MusicPlayer.playing && k !== "r") window.MusicPlayer.start();
   if (k === "p" && window.MusicPlayer) window.MusicPlayer.toggle();
   if (!keysDown[k]) {
     if (k === p1.keys.shoot) tryShoot(p1);
