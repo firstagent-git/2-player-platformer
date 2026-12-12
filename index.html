@@ -32,6 +32,7 @@ const MIN_CLEAR = 40;     // Mindestabstand unter Plattformen (Spieler ist 36px 
 const BOW_SHOTS = 3;      // Pfeile pro Bogen
 const SHOT_COOLDOWN = 25; // Frames zwischen zwei Schuessen
 const ARROW_SPEED = 8;
+const SUN_W = 24, SUN_H = 36; // Sonne genauso gross wie ein Spieler
 
 // ---------- Sprites (eigene Dateien) ----------
 const spriteP1 = new Image();
@@ -114,7 +115,8 @@ function generateLevel() {
     if (chain.length > 1 && iBow === iSun) iBow = (iBow + 1) % chain.length;
     const sp = chain[iSun];
     const bp = chain[iBow];
-    sun = { x: Math.max(30, Math.min(W - 30, sp.x + sp.w / 2)), y: Math.max(50, sp.y - 38), r: 24 };
+    // Sonne: quadratisch so gross wie ein Spieler, schwebt ueber der Plattform
+    sun = { x: Math.max(4, Math.min(W - SUN_W - 4, sp.x + sp.w / 2 - SUN_W / 2)), y: Math.max(8, sp.y - SUN_H - 8), w: SUN_W, h: SUN_H };
     bow = { x: Math.max(30, Math.min(W - 30, bp.x + bp.w / 2)), y: Math.max(50, bp.y - 38), r: 18, active: true };
     return;
   }
@@ -132,20 +134,20 @@ function generateLevel() {
     { x: 860, y: 440, w: 90, h: 22 }, { x: Math.round(W / 2 - 65), y: 100, w: 130, h: 22 }
   ];
   flag = { x: W / 2 - 4, y: 30, w: 34, h: 70 };
-  sun = { x: 175, y: 150, r: 24 };
+  sun = { x: 163, y: 136, w: SUN_W, h: SUN_H };
   bow = { x: 480, y: 62, r: 18, active: true };
 }
 
 // ---------- Spieler ----------
 function makePlayer(x, keys, facing) {
-  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0 };
+  return { x: x, y: GROUND_Y - 36, w: 24, h: 36, vx: 0, vy: 0, onGround: false, keys: keys, facing: facing, spawnX: x, spawnY: GROUND_Y - 36, boost: 0, arrows: 0, cooldown: 0, knock: 0, knockT: 0 };
 }
 
 let p1, p2, winner, keysDown;
 function reset() {
   generateLevel();
-  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1);          // linke Ecke, schaut nach rechts
-  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1);      // rechte Ecke, schaut nach links
+  p1 = makePlayer(30, { left: "a", right: "s", jump: "d", shoot: "f" }, 1);
+  p2 = makePlayer(W - 54, { left: "j", right: "k", jump: "l", shoot: "m" }, -1);
   winner = null;
   keysDown = {};
   projectiles = [];
@@ -181,7 +183,7 @@ function tryShoot(p) {
   if (p.arrows <= 0 || p.cooldown > 0 || winner) return;
   p.arrows--;
   p.cooldown = SHOT_COOLDOWN;
-  projectiles.push({ x: p.x + p.w / 2 + p.facing * 16, y: p.y + 12, vx: p.facing * ARROW_SPEED, owner: p });
+  projectiles.push({ x: p.x + p.w / 2 + p.facing * 16 - 7, y: p.y + 12, w: 14, h: 4, vx: p.facing * ARROW_SPEED, owner: p });
 }
 
 function updateProjectiles() {
@@ -191,10 +193,11 @@ function updateProjectiles() {
     let dead = pr.x < -20 || pr.x > W + 20;
     if (!dead) {
       const target = pr.owner === p1 ? p2 : p1;
-      if (overlaps(pr, { x: target.x, y: target.y, w: target.w, h: target.h })) {
-        // Treffer: Gegner wird zurueck gestossen
+      if (overlaps(pr, target)) {
+        // Treffer: Gegner wird zurueck gestossen (Knockback haelt mehrere Frames an)
         const dir = pr.vx > 0 ? 1 : -1;
-        target.vx = dir * 7;
+        target.knock = dir * 7;
+        target.knockT = 12;
         target.vy = -7;
         target.onGround = false;
         dead = true;
@@ -206,9 +209,16 @@ function updateProjectiles() {
 
 function updatePlayer(p) {
   const speed = p.boost > 0 ? MOVE * 2 : MOVE;
-  p.vx = 0;
-  if (keysDown[p.keys.left]) { p.vx = -speed; p.facing = -1; }
-  if (keysDown[p.keys.right]) { p.vx = speed; p.facing = 1; }
+  let inputVx = 0;
+  if (keysDown[p.keys.left]) { inputVx = -speed; p.facing = -1; }
+  if (keysDown[p.keys.right]) { inputVx = speed; p.facing = 1; }
+  // Knockback (z. B. Pfeiltreffer) wirkt eine Weile und ueberschreibt die Steuerung
+  if (p.knockT > 0) {
+    p.vx = p.knock;
+    p.knockT--;
+  } else {
+    p.vx = inputVx;
+  }
   if (keysDown[p.keys.jump] && p.onGround) {
     p.vy = JUMP;
     p.onGround = false;
@@ -236,10 +246,10 @@ function updatePlayer(p) {
     }
   }
 
-  if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.boost = 0; }
+  if (p.y > H + 60) { p.x = p.spawnX; p.y = p.spawnY; p.vx = 0; p.vy = 0; p.boost = 0; p.knock = 0; p.knockT = 0; }
 
-  // Sonne: 2x Speed fuer 5 Sekunden
-  if (circleRect(sun.x, sun.y, sun.r, p)) p.boost = BOOST_FRAMES;
+  // Sonne (so gross wie ein Spieler): 2x Speed fuer 5 Sekunden
+  if (overlaps(sun, p)) p.boost = BOOST_FRAMES;
 
   // Pfeil und Bogen einsammeln
   if (bow.active && circleRect(bow.x, bow.y, bow.r, p)) {
@@ -261,7 +271,8 @@ function collidePlayers() {
   upper.vy = Math.max(upper.vy, 8);
   upper.onGround = false;
   const pushDir = (upper.x + upper.w / 2) < (lower.x + lower.w / 2) ? -1 : 1;
-  upper.vx += pushDir * 3;
+  upper.knock = pushDir * 3;
+  upper.knockT = Math.max(upper.knockT, 8);
 }
 
 function draw() {
@@ -277,7 +288,8 @@ function draw() {
     ctx.stroke();
   }
 
-  drawSun(sun.x, sun.y, sun.r);
+  // Sonne (so gross wie ein Spieler)
+  drawSun(sun.x + sun.w / 2, sun.y + sun.h / 2, sun.w / 2);
   if (bow.active) drawBowPickup(bow.x, bow.y);
 
   // Fahne oben in der Mitte
@@ -300,13 +312,13 @@ function draw() {
   for (const pr of projectiles) {
     const dir = pr.vx > 0 ? 1 : -1;
     ctx.beginPath();
-    ctx.moveTo(pr.x - dir * 10, pr.y);
-    ctx.lineTo(pr.x + dir * 8, pr.y);
+    ctx.moveTo(pr.x - dir * 10, pr.y + pr.h / 2);
+    ctx.lineTo(pr.x + pr.w - dir * 2, pr.y + pr.h / 2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(pr.x + dir * 10, pr.y);
-    ctx.lineTo(pr.x + dir * 4, pr.y - 4);
-    ctx.lineTo(pr.x + dir * 4, pr.y + 4);
+    ctx.moveTo(pr.x + pr.w + dir * 2, pr.y + pr.h / 2);
+    ctx.lineTo(pr.x + pr.w - dir * 6, pr.y + pr.h / 2 - 4);
+    ctx.lineTo(pr.x + pr.w - dir * 6, pr.y + pr.h / 2 + 4);
     ctx.closePath(); ctx.fill();
   }
 
@@ -340,13 +352,11 @@ function draw() {
 }
 
 function drawBowPickup(x, y) {
-  // Bogen (gebogene Linie + Sehne)
   ctx.strokeStyle = "#7a4a21";
   ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.arc(x - 3, y, 11, -Math.PI / 2, Math.PI / 2); ctx.stroke();
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(x - 3, y - 11); ctx.lineTo(x - 3, y + 11); ctx.stroke();
-  // Pfeil
   ctx.strokeStyle = "#333";
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 9, y); ctx.stroke();
@@ -368,14 +378,14 @@ function drawPlayer(p, img, fallbackColor) {
   }
   if (img.complete && img.naturalWidth > 0) {
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(img, Math.round(p.x), Math.round(p.y), p.w, p.h);
-    // Spiegeln, wenn der Spieler nach links schaut
     if (p.facing < 0) {
       ctx.save();
       ctx.translate(Math.round(p.x) + p.w, Math.round(p.y));
       ctx.scale(-1, 1);
       ctx.drawImage(img, 0, 0, p.w, p.h);
       ctx.restore();
+    } else {
+      ctx.drawImage(img, Math.round(p.x), Math.round(p.y), p.w, p.h);
     }
   } else {
     ctx.fillStyle = fallbackColor;
@@ -395,8 +405,8 @@ function drawSun(cx, cy, r) {
   for (let i = 0; i < 12; i++) {
     const a = (Math.PI * 2 / 12) * i;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4));
-    ctx.lineTo(cx + Math.cos(a) * (r + 12), cy + Math.sin(a) * (r + 12));
+    ctx.moveTo(cx + Math.cos(a) * (r + 3), cy + Math.sin(a) * (r + 3));
+    ctx.lineTo(cx + Math.cos(a) * (r + 10), cy + Math.sin(a) * (r + 10));
     ctx.stroke();
   }
   ctx.fillStyle = "#ffd21f";
