@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d2b52"/>
+      <stop offset="0.4" stop-color="#8a4a6b"/>
+      <stop offset="0.72" stop-color="#e08a6a"/>
+      <stop offset="1" stop-color="#f7c08a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd9a0" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lavaGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff9a3d"/>
+      <stop offset="1" stop-color="#c22e12"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="700" cy="330" r="180" fill="url(#glow)"/>
+  <!-- Wolken aus Glut -->
+  <g fill="#e08a8a" opacity="0.45">
+    <ellipse cx="180" cy="120" rx="90" ry="16"/>
+    <ellipse cx="240" cy="105" rx="60" ry="12"/>
+    <ellipse cx="620" cy="90" rx="100" ry="15"/>
+    <ellipse cx="820" cy="160" rx="80" ry="13"/>
+  </g>
+  <!-- Bergsilhouetten (hinten nach vorne) -->
+  <path d="M0 400 L60 320 L110 380 L180 260 L250 370 L320 300 L400 410 L470 280 L540 390 L610 310 L690 420 L760 300 L830 400 L900 330 L960 410 L960 540 L0 540 Z" fill="#6b4a6e" opacity="0.75"/>
+  <path d="M0 440 L80 360 L150 430 L230 330 L310 440 L390 350 L470 450 L560 340 L640 450 L720 360 L800 450 L880 380 L960 450 L960 540 L0 540 Z" fill="#4a3355" opacity="0.9"/>
+  <path d="M0 480 L100 420 L200 480 L300 410 L420 490 L540 420 L660 495 L780 430 L960 500 L960 540 L0 540 Z" fill="#2e2138"/>
+  <!-- Lava-See/Glut am Boden -->
+  <rect x="0" y="500" width="960" height="40" fill="url(#lavaGlow)"/>
+  <g stroke="#ffd23f" stroke-width="2" opacity="0.8" fill="none">
+    <path d="M0 512 Q 120 506 240 514 T 480 512 T 720 515 T 960 511"/>
+    <path d="M0 528 Q 160 522 320 530 T 640 527 T 960 529"/>
+  </g>
+  <!-- Funken -->
+  <g fill="#ffcf6e">
+    <circle cx="150" cy="300" r="2"/><circle cx="340" cy="250" r="1.6"/>
+    <circle cx="520" cy="320" r="2"/><circle cx="760" cy="260" r="1.6"/>
+    <circle cx="880" cy="330" r="2"/><circle cx="60" cy="360" r="1.5"/>
+  </g>
+</svg>
