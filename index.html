@@ -188,6 +188,7 @@ function setupPlayers(n) {
 }
 function reset() {
   generateLevel();
+  bow.active = numPlayers > 1; // Bogen/Kanone nur im Mehrspieler-Modus
   setupPlayers(numPlayers);
   winner = null;
   keysDown = {};
