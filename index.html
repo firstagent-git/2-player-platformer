@@ -1154,7 +1154,7 @@ function drawMenu() {
     // n === 5: kein Extra-Motiv, das Roboter-Portrait oben ist das Logo
 
     // Nummer + Name
-    ctx.fillStyle = (n === 2 || n === 3) ? "#fff" : "#1c2340";
+    ctx.fillStyle = n === 5 ? "#ffffff" : "#000000"; // nur Nummer 5 in Weiss, alle anderen schwarz
     ctx.font = "bold 44px Arial";
     ctx.fillText(String(n), x + cw / 2, y + ch - 78);
     ctx.font = "bold 22px Arial";
