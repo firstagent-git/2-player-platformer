@@ -1044,9 +1044,25 @@ function drawMenu() {
     else if (n === 2) { g.addColorStop(0, "#ff9a3d"); g.addColorStop(1, "#7a1f12"); }  // Vulkan
     else if (n === 3) { g.addColorStop(0, "#bfe3ff"); g.addColorStop(1, "#4a8fd0"); }  // Eis
     else if (n === 4) { g.addColorStop(0, "#ffe6a3"); g.addColorStop(1, "#c98f2e"); }        // Wueste
-    else { g.addColorStop(0, "#5a0d0d"); g.addColorStop(1, "#1a0202"); }                     // Boss
+    else { g.addColorStop(0, "#0b1030"); g.addColorStop(0.6, "#141b4d"); g.addColorStop(1, "#2a0a4a"); } // Boss: Cyber-Neon
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.fill();
+    if (n === 5) {
+      // Neon-Gitter
+      ctx.strokeStyle = "rgba(0,229,255,0.25)"; ctx.lineWidth = 1;
+      for (let gx = x + 20; gx < x + cw; gx += 24) { ctx.beginPath(); ctx.moveTo(gx, y + 6); ctx.lineTo(gx, y + ch - 6); ctx.stroke(); }
+      for (let gy = y + 20; gy < y + ch; gy += 24) { ctx.beginPath(); ctx.moveTo(x + 6, gy); ctx.lineTo(x + cw - 6, gy); ctx.stroke(); }
+      // leuchtendes Roboter-Auge
+      ctx.fillStyle = "rgba(0,229,255,0.9)";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 78, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff3355";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 78, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(x + cw / 2, y + 78, 4, 0, Math.PI * 2); ctx.fill();
+      // Neon-Rahmen
+      ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.stroke();
+    }
     ctx.lineWidth = n === 2 ? 4 : 2;
     ctx.strokeStyle = n === 2 ? (Math.floor(frame / 30) % 2 === 0 ? "#ffd21f" : "#fff") : "rgba(255,255,255,0.35)";
     ctx.stroke();
@@ -1090,6 +1106,7 @@ function drawMenu() {
     ctx.font = "bold 44px Arial";
     ctx.fillText(String(n), x + cw / 2, y + ch - 78);
     ctx.font = "bold 22px Arial";
+    if (n === 5) { ctx.fillStyle = "#00e5ff"; }
     ctx.fillText(n === 5 ? "BOSS" : "WELT " + n, x + cw / 2, y + ch - 44);
 
     // Welt 2: spielbar-Badge
