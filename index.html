@@ -1065,13 +1065,32 @@ function drawMenu() {
       ctx.strokeStyle = "rgba(0,229,255,0.25)"; ctx.lineWidth = 1;
       for (let gx = x + 20; gx < x + cw; gx += 24) { ctx.beginPath(); ctx.moveTo(gx, y + 6); ctx.lineTo(gx, y + ch - 6); ctx.stroke(); }
       for (let gy = y + 20; gy < y + ch; gy += 24) { ctx.beginPath(); ctx.moveTo(x + 6, gy); ctx.lineTo(x + cw - 6, gy); ctx.stroke(); }
-      // leuchtendes Roboter-Auge
-      ctx.fillStyle = "rgba(0,229,255,0.9)";
-      ctx.beginPath(); ctx.arc(x + cw / 2, y + 78, 26, 0, Math.PI * 2); ctx.fill();
+      // maschineller Roboter-Kopf
+      const rx = x + cw / 2, ry = y + 78;
+      // Antenne
+      ctx.strokeStyle = "#9aa5b5"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(rx, ry - 30); ctx.lineTo(rx, ry - 42); ctx.stroke();
       ctx.fillStyle = "#ff3355";
-      ctx.beginPath(); ctx.arc(x + cw / 2, y + 78, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.beginPath(); ctx.arc(x + cw / 2, y + 78, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(rx, ry - 45, 4, 0, Math.PI * 2); ctx.fill();
+      // Metall-Kopf
+      const rg = ctx.createLinearGradient(0, ry - 30, 0, ry + 32);
+      rg.addColorStop(0, "#dfe6ef"); rg.addColorStop(0.5, "#8b96a6"); rg.addColorStop(1, "#4a525e");
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.roundRect(rx - 32, ry - 30, 64, 60, 10); ctx.fill();
+      ctx.strokeStyle = "#1a1e26"; ctx.lineWidth = 2.5; ctx.stroke();
+      // Nieten
+      ctx.fillStyle = "#1a1e26";
+      for (const nx of [rx - 24, rx + 24]) for (const ny of [ry - 22, ry + 22]) { ctx.beginPath(); ctx.arc(nx, ny, 2.5, 0, Math.PI * 2); ctx.fill(); }
+      // Augen (leuchtend)
+      ctx.fillStyle = "#00e5ff";
+      ctx.beginPath(); ctx.arc(rx - 12, ry - 6, 7, 0, Math.PI * 2); ctx.arc(rx + 12, ry - 6, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff3355";
+      ctx.beginPath(); ctx.arc(rx - 12, ry - 6, 3, 0, Math.PI * 2); ctx.arc(rx + 12, ry - 6, 3, 0, Math.PI * 2); ctx.fill();
+      // Mund-Gitter
+      ctx.fillStyle = "#1a1e26";
+      ctx.beginPath(); ctx.roundRect(rx - 18, ry + 14, 36, 8, 3); ctx.fill();
+      ctx.strokeStyle = "#9aa5b5"; ctx.lineWidth = 1.5;
+      for (let mx2 = rx - 12; mx2 <= rx + 12; mx2 += 6) { ctx.beginPath(); ctx.moveTo(mx2, ry + 15); ctx.lineTo(mx2, ry + 21); ctx.stroke(); }
       // Neon-Rahmen
       ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.stroke();
