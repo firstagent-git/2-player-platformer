@@ -13,6 +13,7 @@
 </style>
 </head>
 <body>
+<input id="playerName" maxlength="14" placeholder="Dein Name" style="position:absolute;top:8px;left:8px;z-index:5;background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.45);border-radius:8px;padding:6px 10px;font:14px Arial;width:140px;outline:none;">
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
   <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, 3: C/V/B/N, 4: M/,/./-, G = Pause, ESC = Menue</div>
@@ -204,6 +205,29 @@ function reset() {
   storm.active = false; storm.next = 180; // erster Sandsturm 3 Sekunden nach Levelstart
 }
 reset();
+
+// Spielername fuer die Rangliste
+(function () {
+  const inp = document.getElementById("playerName");
+  try { inp.value = localStorage.getItem("spielerName") || ""; } catch (e) {}
+  inp.addEventListener("input", function () {
+    try { localStorage.setItem("spielerName", inp.value); } catch (e) {}
+  });
+})();
+
+function getBest(n) {
+  try {
+    const raw = localStorage.getItem("bestzeit_w" + n);
+    if (!raw) return null;
+    const o = JSON.parse(raw);
+    if (typeof o === "number") return { t: o, n: "" };
+    return { t: o.t, n: o.n || "" };
+  } catch (e) { return null; }
+}
+function fmtTime(t) {
+  const m = Math.floor(t / 60), s = t - m * 60;
+  return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1);
+}
 
 window.addEventListener("keydown", function (e) {
   const k = e.key.toLowerCase();
@@ -896,15 +920,16 @@ function draw() {
       // 1-Spieler-Modus: gegen die Zeit, Bestzeit merken
       const secs1 = levelTime / 60;
       const key = "bestzeit_w" + curWorld;
-      let best = null;
-      try { best = parseFloat(localStorage.getItem(key)); } catch (e) {}
+      const old = getBest(curWorld);
+      let best = old ? old.t : null, bestName = old ? old.n : "";
+      const myName = ((document.getElementById("playerName") || {}).value || "Spieler").trim() || "Spieler";
       let bestStr = "";
       if (!best || secs1 < best) {
-        best = secs1;
-        try { localStorage.setItem(key, String(best)); } catch (e) {}
+        best = secs1; bestName = myName;
+        try { localStorage.setItem(key, JSON.stringify({ t: best, n: bestName })); } catch (e) {}
         bestStr = "NEUE BESTZEIT!";
       } else {
-        bestStr = "Bestzeit: " + best.toFixed(1) + " s";
+        bestStr = "Bestzeit: " + best.toFixed(1) + " s" + (bestName ? " (" + bestName + ")" : "");
       }
       ctx.fillText(worldCfg.boss ? "BOSS BESIEGT!" : "GESCHAFFT!", W / 2, H / 2 - 10);
       ctx.font = "22px Arial";
@@ -1180,10 +1205,26 @@ function drawMenu() {
   }
 
   if (menuHintT > 0) {
-    ctx.fillStyle = "rgba(0,0,0,0.6)";
-    ctx.beginPath(); ctx.roundRect(W / 2 - 160, H - 60, 320, 36, 10); ctx.fill();
-    ctx.fillStyle = "#ffd21f"; ctx.font = "bold 18px Arial";
-    ctx.fillText(menuHint, W / 2, H - 36);
+    ctx.fillStyle = "#ffd21f";
+    ctx.fillText(menuHint, W / 2, H - 14);
+  }
+
+  // Rangliste: Bestzeiten im 1-Spieler-Modus
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd21f"; ctx.font = "bold 16px Arial";
+  ctx.fillText("RANGLISTE (1 SPIELER - BESTZEITEN)", W / 2, 466);
+  for (let n = 1; n <= 5; n++) {
+    const lx = x0 + (n - 1) * (cw + gap) + cw / 2;
+    const b = getBest(n);
+    ctx.font = "bold 13px Arial";
+    ctx.fillStyle = n === 5 ? "#00e5ff" : "#fff";
+    ctx.fillText(n === 5 ? "BOSS" : "WELT " + n, lx, 484);
+    ctx.font = "12px Arial";
+    ctx.fillStyle = "#cfd6e4";
+    ctx.fillText(b ? fmtTime(b.t) : "--:--", lx, 500);
+    ctx.fillStyle = "#9fb2d8";
+    const nm = b && b.n ? b.n : "";
+    ctx.fillText(nm.length > 10 ? nm.slice(0, 10) : nm, lx, 514);
   }
 }
 
