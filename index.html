@@ -1142,7 +1142,7 @@ function drawMenu() {
       for (let i = 0; i < 8; i++) { const sx = x + 20 + (i * 47) % (cw - 40), sy = y + 30 + (i * 61) % 120; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill(); }
       ctx.fillStyle = "#eaf6ff";
       ctx.beginPath(); ctx.moveTo(x + cw / 2, y + 90); ctx.lineTo(x + cw / 2 - 30, y + 170); ctx.lineTo(x + cw / 2 + 30, y + 170); ctx.closePath(); ctx.fill();
-    } else {
+    } else if (n === 4) {
       // Wueste: Sonne + Duene + Kaktus
       ctx.fillStyle = "#fff3c4";
       ctx.beginPath(); ctx.arc(x + cw / 2, y + 55, 24, 0, Math.PI * 2); ctx.fill();
@@ -1151,6 +1151,7 @@ function drawMenu() {
       ctx.fillStyle = "#2e7d32";
       ctx.fillRect(x + cw / 2 - 6, y + 130, 12, 40);
     }
+    // n === 5: kein Extra-Motiv, das Roboter-Portrait oben ist das Logo
 
     // Nummer + Name
     ctx.fillStyle = (n === 2 || n === 3) ? "#fff" : "#1c2340";
