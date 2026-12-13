@@ -1009,9 +1009,22 @@ function drawMenu() {
     ctx.fillRect(sx, sy, 2, 2);
   }
   ctx.textAlign = "center";
-  ctx.fillStyle = "#fff";
+  // Maschineller Metall-Look fuer den Titel
+  const tg = ctx.createLinearGradient(0, 60, 0, 100);
+  tg.addColorStop(0, "#e8edf4"); tg.addColorStop(0.45, "#9aa5b5"); tg.addColorStop(0.55, "#5b6472"); tg.addColorStop(1, "#c9d2df");
   ctx.font = "bold 42px Arial";
+  ctx.fillStyle = tg;
+  ctx.strokeStyle = "#1a1e26"; ctx.lineWidth = 5;
+  ctx.strokeText("WELT AUSWAEHLEN", W / 2, 92);
   ctx.fillText("WELT AUSWAEHLEN", W / 2, 92);
+  // Nieten am Titel
+  ctx.fillStyle = "#2b2f38";
+  for (const nx of [W / 2 - 218, W / 2 + 218]) {
+    ctx.beginPath(); ctx.arc(nx, 78, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#aab3bf";
+    ctx.beginPath(); ctx.arc(nx - 1, 77, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2b2f38";
+  }
   ctx.font = "18px Arial";
   ctx.fillStyle = "#9fb2d8";
   ctx.fillText("Welt waehlen (Taste 1-5 oder Klick)", W / 2, 124);
