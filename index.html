@@ -50,6 +50,7 @@ let introT = 0;
 const isTouch = (window.navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
 if (isTouch) numPlayers = 1;
 let touchBtns = null;
+let rangBtn = null, rangBack = null;
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
 // ---------- Grafiken (eigene Dateien) ----------
@@ -231,6 +232,7 @@ function fmtTime(t) {
 
 window.addEventListener("keydown", function (e) {
   const k = e.key.toLowerCase();
+  if (gameState === "rangliste") { if (k === "escape") gameState = "menu"; return; }
   if (gameState === "menu") {
     if (k >= "1" && k <= "5") selectWorld(parseInt(k));
     return;
@@ -269,7 +271,12 @@ function selectWorld(n) {
 }
 
 function handleTap(mx, my) {
+  if (gameState === "rangliste") {
+    if (rangBack && mx >= rangBack.x && mx <= rangBack.x + rangBack.w && my >= rangBack.y && my <= rangBack.y + rangBack.h) gameState = "menu";
+    return;
+  }
   if (gameState === "menu") {
+    if (rangBtn && mx >= rangBtn.x && mx <= rangBtn.x + rangBtn.w && my >= rangBtn.y && my <= rangBtn.y + rangBtn.h) { gameState = "rangliste"; return; }
     for (const b of playerBtns) {
       if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) { if (!isTouch) numPlayers = b.n; return; }
     }
@@ -1022,6 +1029,37 @@ function drawSun(cx, cy, r) {
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 }
 
+function drawRangliste() {
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#141824"); bg.addColorStop(1, "#2a1f3d");
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffd21f"; ctx.font = "bold 40px Arial";
+  ctx.fillText("RANGLISTE", W / 2, 80);
+  ctx.fillStyle = "#9fb2d8"; ctx.font = "17px Arial";
+  ctx.fillText("1-Spieler-Modus - Bestzeiten pro Welt", W / 2, 110);
+  for (let n = 1; n <= 5; n++) {
+    const ry = 150 + (n - 1) * 56;
+    const b = getBest(n);
+    ctx.fillStyle = n === 5 ? "rgba(0,229,255,0.12)" : "rgba(255,255,255,0.07)";
+    ctx.beginPath(); ctx.roundRect(W / 2 - 300, ry - 24, 600, 46, 10); ctx.fill();
+    ctx.strokeStyle = n === 5 ? "#00e5ff" : "rgba(255,255,255,0.25)"; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = n === 5 ? "#00e5ff" : "#fff"; ctx.font = "bold 20px Arial"; ctx.textAlign = "left";
+    ctx.fillText(n === 5 ? "BOSS" : "WELT " + n, W / 2 - 280, ry + 6);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd21f"; ctx.font = "bold 20px Arial";
+    ctx.fillText(b ? fmtTime(b.t) : "--:--", W / 2 + 60, ry + 6);
+    ctx.fillStyle = "#cfd6e4"; ctx.font = "17px Arial";
+    ctx.fillText(b && b.n ? b.n : "-", W / 2 + 230, ry + 6);
+    ctx.textAlign = "center";
+  }
+  rangBack = { x: W / 2 - 90, y: H - 76, w: 180, h: 46 };
+  ctx.fillStyle = "#1c7a2d";
+  ctx.beginPath(); ctx.roundRect(rangBack.x, rangBack.y, rangBack.w, rangBack.h, 10); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "bold 20px Arial";
+  ctx.fillText("ZURUECK", rangBack.x + rangBack.w / 2, rangBack.y + 30);
+}
+
 function drawMenu() {
   menuCards = [];
   const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -1053,6 +1091,14 @@ function drawMenu() {
   ctx.font = "18px Arial";
   ctx.fillStyle = "#9fb2d8";
   ctx.fillText("Welt waehlen (Taste 1-5 oder Klick)", W / 2, 124);
+  // Rangliste-Knopf oben rechts
+  rangBtn = { x: W - 162, y: 62, w: 152, h: 36 };
+  ctx.fillStyle = "rgba(255,210,31,0.12)";
+  ctx.beginPath(); ctx.roundRect(rangBtn.x, rangBtn.y, rangBtn.w, rangBtn.h, 10); ctx.fill();
+  ctx.strokeStyle = "#ffd21f"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#ffd21f"; ctx.font = "bold 16px Arial"; ctx.textAlign = "center";
+  ctx.fillText("🏆 RANGLISTE", rangBtn.x + rangBtn.w / 2, rangBtn.y + 24);
+
   // Spielerwahl 1-4 (nur mit Tastatur; auf Touch-Geraeten immer 1 Spieler)
   playerBtns = [];
   if (!isTouch) {
@@ -1268,7 +1314,7 @@ function loop() {
     updateProjectiles();
     if (worldCfg.boss) updateBoss();
   }
-  if (gameState === "menu") drawMenu(); else draw();
+  if (gameState === "menu") drawMenu(); else if (gameState === "rangliste") drawRangliste(); else draw();
   requestAnimationFrame(loop);
 }
 loop();
