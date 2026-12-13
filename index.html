@@ -46,6 +46,9 @@ let pauseBtn = { x: W - 100, y: 8, w: 92, h: 26 };
 let pauseUi = null;
 let boss = { active: false, hp: 3, x: 0, y: 0, w: 130, h: 78, vx: 2, shootT: 90 };
 let introT = 0;
+const isTouch = (window.navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
+if (isTouch) numPlayers = 1;
+let touchBtns = null;
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
 // ---------- Grafiken (eigene Dateien) ----------
@@ -241,13 +244,10 @@ function selectWorld(n) {
   } else { menuHint = "Welt " + n + " ist noch offen!"; menuHintT = 150; }
 }
 
-canvas.addEventListener("click", function (e) {
-  const r = canvas.getBoundingClientRect();
-  const mx = (e.clientX - r.left) * (W / r.width);
-  const my = (e.clientY - r.top) * (H / r.height);
+function handleTap(mx, my) {
   if (gameState === "menu") {
     for (const b of playerBtns) {
-      if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) { numPlayers = b.n; return; }
+      if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) { if (!isTouch) numPlayers = b.n; return; }
     }
     for (const c of menuCards) {
       if (mx >= c.x && mx <= c.x + c.w && my >= c.y && my <= c.y + c.h) { selectWorld(c.n); return; }
@@ -255,14 +255,38 @@ canvas.addEventListener("click", function (e) {
     return;
   }
   if (gameState === "playing") {
-    if (mx >= pauseBtn.x && mx <= pauseBtn.x + pauseBtn.w && my >= pauseBtn.y && my <= pauseBtn.y + pauseBtn.h) gameState = "paused";
+    if (mx >= pauseBtn.x && mx <= pauseBtn.x + pauseBtn.w && my >= pauseBtn.y && my <= pauseBtn.y + pauseBtn.h) { gameState = "paused"; return; }
     return;
   }
   if (gameState === "paused" && pauseUi) {
     if (mx >= pauseUi.resume.x && mx <= pauseUi.resume.x + pauseUi.resume.w && my >= pauseUi.resume.y && my <= pauseUi.resume.y + pauseUi.resume.h) { gameState = "playing"; return; }
     if (mx >= pauseUi.menu.x && mx <= pauseUi.menu.x + pauseUi.menu.w && my >= pauseUi.menu.y && my <= pauseUi.menu.y + pauseUi.menu.h) { gameState = "menu"; return; }
   }
+}
+canvas.addEventListener("click", function (e) {
+  const r = canvas.getBoundingClientRect();
+  handleTap((e.clientX - r.left) * (W / r.width), (e.clientY - r.top) * (H / r.height));
 });
+function touchKeys(e, down) {
+  if (gameState !== "playing" || !players[0] || !touchBtns) return;
+  const r = canvas.getBoundingClientRect();
+  for (const t of e.changedTouches) {
+    const mx = (t.clientX - r.left) * (W / r.width);
+    const my = (t.clientY - r.top) * (H / r.height);
+    for (const key of ["left", "right", "jump", "shoot"]) {
+      const b = touchBtns[key];
+      if (mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h) keysDown[players[0].keys[key]] = down;
+    }
+  }
+}
+canvas.addEventListener("touchstart", function (e) {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  for (const t of e.changedTouches) handleTap((t.clientX - r.left) * (W / r.width), (t.clientY - r.top) * (H / r.height));
+  touchKeys(e, true);
+}, { passive: false });
+canvas.addEventListener("touchend", function (e) { touchKeys(e, false); });
+canvas.addEventListener("touchcancel", function (e) { touchKeys(e, false); });
 
 function overlaps(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -778,6 +802,26 @@ function draw() {
     ctx.fill();
   }
 
+  // Touch-Steuerung (nur auf Touch-Geraeten)
+  if (isTouch && gameState === "playing") {
+    touchBtns = {
+      left: { x: 16, y: H - 100, w: 78, h: 78 },
+      right: { x: 106, y: H - 100, w: 78, h: 78 },
+      shoot: { x: W - 100, y: H - 192, w: 84, h: 84 },
+      jump: { x: W - 100, y: H - 100, w: 84, h: 84 }
+    };
+    const labels = { left: "◀", right: "▶", shoot: "SCHIESSEN", jump: "SPRING" };
+    for (const key of Object.keys(touchBtns)) {
+      const b = touchBtns[key];
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 16); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2; ctx.stroke();
+      const small = key === "shoot" || key === "jump";
+      ctx.fillStyle = "#fff"; ctx.font = "bold " + (small ? 12 : 30) + "px Arial"; ctx.textAlign = "center";
+      ctx.fillText(labels[key], b.x + b.w / 2, b.y + b.h / 2 + (small ? 4 : 10));
+    }
+  }
+
   // Pause-Knopf oben rechts
   ctx.fillStyle = "rgba(0,0,0,0.45)";
   ctx.beginPath(); ctx.roundRect(pauseBtn.x, pauseBtn.y, pauseBtn.w, pauseBtn.h, 8); ctx.fill();
@@ -971,8 +1015,9 @@ function drawMenu() {
   ctx.font = "18px Arial";
   ctx.fillStyle = "#9fb2d8";
   ctx.fillText("Welt waehlen (Taste 1-5 oder Klick)", W / 2, 124);
-  // Spielerwahl 1-4
+  // Spielerwahl 1-4 (nur mit Tastatur; auf Touch-Geraeten immer 1 Spieler)
   playerBtns = [];
+  if (!isTouch) {
   ctx.font = "bold 16px Arial"; ctx.fillStyle = "#9fb2d8"; ctx.textAlign = "right";
   ctx.fillText("SPIELER:", W / 2 - 128, 156);
   ctx.textAlign = "center";
@@ -987,6 +1032,7 @@ function drawMenu() {
   }
   ctx.font = "13px Arial"; ctx.fillStyle = "#9fb2d8";
   ctx.fillText("1 Spieler = gegen die Zeit", W / 2, 186);
+  }
 
   const cw = 168, ch = 255, gap = 16;
   const x0 = (W - (5 * cw + 4 * gap)) / 2, y0 = 200;
