@@ -1065,32 +1065,51 @@ function drawMenu() {
       ctx.strokeStyle = "rgba(0,229,255,0.25)"; ctx.lineWidth = 1;
       for (let gx = x + 20; gx < x + cw; gx += 24) { ctx.beginPath(); ctx.moveTo(gx, y + 6); ctx.lineTo(gx, y + ch - 6); ctx.stroke(); }
       for (let gy = y + 20; gy < y + ch; gy += 24) { ctx.beginPath(); ctx.moveTo(x + 6, gy); ctx.lineTo(x + cw - 6, gy); ctx.stroke(); }
-      // maschineller Roboter-Kopf
-      const rx = x + cw / 2, ry = y + 78;
+      // futuristisches Roboter-Portrait
+      const rx = x + cw / 2, ry = y + 80;
+      // Glow-Hintergrund
+      const glow = ctx.createRadialGradient(rx, ry, 4, rx, ry, 46);
+      glow.addColorStop(0, "rgba(0,229,255,0.35)"); glow.addColorStop(1, "rgba(0,229,255,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(rx, ry, 46, 0, Math.PI * 2); ctx.fill();
       // Antenne
       ctx.strokeStyle = "#9aa5b5"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(rx, ry - 30); ctx.lineTo(rx, ry - 42); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx, ry - 34); ctx.lineTo(rx, ry - 46); ctx.stroke();
       ctx.fillStyle = "#ff3355";
-      ctx.beginPath(); ctx.arc(rx, ry - 45, 4, 0, Math.PI * 2); ctx.fill();
-      // Metall-Kopf
-      const rg = ctx.createLinearGradient(0, ry - 30, 0, ry + 32);
-      rg.addColorStop(0, "#dfe6ef"); rg.addColorStop(0.5, "#8b96a6"); rg.addColorStop(1, "#4a525e");
+      ctx.beginPath(); ctx.arc(rx, ry - 49, 4, 0, Math.PI * 2); ctx.fill();
+      // Helmkopf (schlank, futuristisch)
+      const rg = ctx.createLinearGradient(0, ry - 36, 0, ry + 38);
+      rg.addColorStop(0, "#f0f4fa"); rg.addColorStop(0.4, "#aab6c6"); rg.addColorStop(0.75, "#5b6472"); rg.addColorStop(1, "#2c313b");
       ctx.fillStyle = rg;
-      ctx.beginPath(); ctx.roundRect(rx - 32, ry - 30, 64, 60, 10); ctx.fill();
-      ctx.strokeStyle = "#1a1e26"; ctx.lineWidth = 2.5; ctx.stroke();
-      // Nieten
-      ctx.fillStyle = "#1a1e26";
-      for (const nx of [rx - 24, rx + 24]) for (const ny of [ry - 22, ry + 22]) { ctx.beginPath(); ctx.arc(nx, ny, 2.5, 0, Math.PI * 2); ctx.fill(); }
-      // Augen (leuchtend)
+      ctx.beginPath();
+      ctx.moveTo(rx, ry - 36);
+      ctx.bezierCurveTo(rx + 26, ry - 34, rx + 32, ry - 12, rx + 30, ry + 6);
+      ctx.bezierCurveTo(rx + 28, ry + 26, rx + 16, ry + 38, rx, ry + 38);
+      ctx.bezierCurveTo(rx - 16, ry + 38, rx - 28, ry + 26, rx - 30, ry + 6);
+      ctx.bezierCurveTo(rx - 32, ry - 12, rx - 26, ry - 34, rx, ry - 36);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "#11141b"; ctx.lineWidth = 2.5; ctx.stroke();
+      // grosses leuchtendes Visier
+      ctx.fillStyle = "#061018";
+      ctx.beginPath(); ctx.roundRect(rx - 22, ry - 14, 44, 18, 9); ctx.fill();
+      const vg = ctx.createLinearGradient(rx - 22, 0, rx + 22, 0);
+      vg.addColorStop(0, "#00e5ff"); vg.addColorStop(0.5, "#7df9ff"); vg.addColorStop(1, "#00b8d4");
+      ctx.fillStyle = vg;
+      ctx.beginPath(); ctx.roundRect(rx - 18, ry - 11, 36, 12, 6); ctx.fill();
+      // Circuit-Linien auf der Wange
+      ctx.strokeStyle = "rgba(0,229,255,0.8)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(rx - 20, ry + 12); ctx.lineTo(rx - 10, ry + 12); ctx.lineTo(rx - 10, ry + 22); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx + 20, ry + 10); ctx.lineTo(rx + 12, ry + 10); ctx.lineTo(rx + 12, ry + 20); ctx.stroke();
       ctx.fillStyle = "#00e5ff";
-      ctx.beginPath(); ctx.arc(rx - 12, ry - 6, 7, 0, Math.PI * 2); ctx.arc(rx + 12, ry - 6, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(rx - 10, ry + 22, 2, 0, Math.PI * 2); ctx.arc(rx + 12, ry + 20, 2, 0, Math.PI * 2); ctx.fill();
+      // Ohr-Pads
+      ctx.fillStyle = "#3a4150";
+      ctx.beginPath(); ctx.roundRect(rx - 35, ry - 6, 6, 16, 3); ctx.roundRect(rx + 29, ry - 6, 6, 16, 3); ctx.fill();
+      ctx.strokeStyle = "#11141b"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(rx - 35, ry - 6, 6, 16, 3); ctx.roundRect(rx + 29, ry - 6, 6, 16, 3); ctx.stroke();
+      // Kinn-Licht
       ctx.fillStyle = "#ff3355";
-      ctx.beginPath(); ctx.arc(rx - 12, ry - 6, 3, 0, Math.PI * 2); ctx.arc(rx + 12, ry - 6, 3, 0, Math.PI * 2); ctx.fill();
-      // Mund-Gitter
-      ctx.fillStyle = "#1a1e26";
-      ctx.beginPath(); ctx.roundRect(rx - 18, ry + 14, 36, 8, 3); ctx.fill();
-      ctx.strokeStyle = "#9aa5b5"; ctx.lineWidth = 1.5;
-      for (let mx2 = rx - 12; mx2 <= rx + 12; mx2 += 6) { ctx.beginPath(); ctx.moveTo(mx2, ry + 15); ctx.lineTo(mx2, ry + 21); ctx.stroke(); }
+      ctx.beginPath(); ctx.roundRect(rx - 6, ry + 30, 12, 4, 2); ctx.fill();
       // Neon-Rahmen
       ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.roundRect(x, y, cw, ch, 14); ctx.stroke();
