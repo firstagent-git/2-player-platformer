@@ -1255,23 +1255,7 @@ function drawMenu() {
     ctx.fillText(menuHint, W / 2, H - 14);
   }
 
-  // Rangliste: Bestzeiten im 1-Spieler-Modus
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#ffd21f"; ctx.font = "bold 16px Arial";
-  ctx.fillText("RANGLISTE (1 SPIELER - BESTZEITEN)", W / 2, 466);
-  for (let n = 1; n <= 5; n++) {
-    const lx = x0 + (n - 1) * (cw + gap) + cw / 2;
-    const b = getBest(n);
-    ctx.font = "bold 13px Arial";
-    ctx.fillStyle = n === 5 ? "#00e5ff" : "#fff";
-    ctx.fillText(n === 5 ? "BOSS" : "WELT " + n, lx, 484);
-    ctx.font = "12px Arial";
-    ctx.fillStyle = "#cfd6e4";
-    ctx.fillText(b ? fmtTime(b.t) : "--:--", lx, 500);
-    ctx.fillStyle = "#9fb2d8";
-    const nm = b && b.n ? b.n : "";
-    ctx.fillText(nm.length > 10 ? nm.slice(0, 10) : nm, lx, 514);
-  }
+
 }
 
 function loop() {
