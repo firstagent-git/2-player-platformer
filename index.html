@@ -48,7 +48,6 @@ let pauseUi = null;
 let boss = { active: false, hp: 3, x: 0, y: 0, w: 130, h: 78, vx: 2, shootT: 90 };
 let introT = 0;
 const isTouch = (window.navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
-if (isTouch) numPlayers = 1;
 let touchBtns = null;
 let rangBtn = null, rangBack = null;
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
@@ -183,6 +182,7 @@ function makePlayer(x, keys, facing, weapon) {
 }
 
 let players = [], winner, keysDown, numPlayers = 2, playerBtns = [], curWorld = 2;
+if (isTouch) numPlayers = 1; // auf Touch-Geraeten nur 1 Spieler
 function setupPlayers(n) {
   const defs = [
     { x: 30, keys: { left: "a", right: "s", jump: "d", shoot: "f" }, facing: 1, weapon: "arrow", color: "#2266cc", label: "Spieler 1 (Held)" },
