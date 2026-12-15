@@ -49,6 +49,25 @@ let introT = 0;
 const isTouch = (window.navigator.maxTouchPoints > 0) || ("ontouchstart" in window);
 let touchBtns = null;
 let rangBtn = null, rangBack = null;
+let confetti = [];
+function spawnConfetti() {
+  const colors = ["#ff3355", "#ffd21f", "#33cc66", "#00e5ff", "#cc66ff", "#ff9933", "#ffffff"];
+  for (let i = 0; i < 160; i++) {
+    confetti.push({
+      x: Math.random() * W, y: H + 10 + Math.random() * 40,
+      vx: (Math.random() - 0.5) * 3, vy: -(7 + Math.random() * 8),
+      s: 4 + Math.random() * 5, r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+      c: colors[Math.floor(Math.random() * colors.length)]
+    });
+  }
+}
+function updateConfetti() {
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    c.vy += 0.22; c.x += c.vx + Math.sin((frame + i) * 0.08) * 0.8; c.y += c.vy; c.r += c.vr;
+    if (c.y > H + 20) confetti.splice(i, 1);
+  }
+}
 function newStormTarget() { storm.tx = rand(40, W - 40); storm.ty = rand(60, H - 60); }
 
 // ---------- Grafiken (eigene Dateien) ----------
@@ -452,7 +471,7 @@ function updatePlayer(p) {
     bow.active = false;
     p.arrows = BOW_SHOTS;
   }
-  if (!winner && overlaps(p, flag)) { winner = p; if (window.MusicPlayer) window.MusicPlayer.playVictory(); }
+  if (!winner && overlaps(p, flag)) { winner = p; spawnConfetti(); if (window.MusicPlayer) window.MusicPlayer.playVictory(); }
 }
 
 function updateBoss() {
@@ -1260,6 +1279,7 @@ function drawMenu() {
 
 function loop() {
   frame++;
+  updateConfetti();
   if (menuHintT > 0) menuHintT--;
   if (gameState === "playing" && worldCfg.boss && introT > 0) introT--;
   if (gameState === "playing" && !winner && !(worldCfg.boss && introT > 0)) {
@@ -1299,6 +1319,15 @@ function loop() {
     if (worldCfg.boss) updateBoss();
   }
   if (gameState === "menu") drawMenu(); else if (gameState === "rangliste") drawRangliste(); else draw();
+  // Konfetti (immer oben drauf, auch beim Gewinnbildschirm)
+  for (const c of confetti) {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.r);
+    ctx.fillStyle = c.c;
+    ctx.fillRect(-c.s / 2, -c.s / 4, c.s, c.s / 2);
+    ctx.restore();
+  }
   requestAnimationFrame(loop);
 }
 loop();
