@@ -13,7 +13,6 @@
 </style>
 </head>
 <body>
-<input id="playerName" maxlength="14" placeholder="Dein Name" style="position:absolute;top:8px;left:8px;z-index:5;background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.45);border-radius:8px;padding:6px 10px;font:14px Arial;width:140px;outline:none;">
 <div id="wrap">
   <canvas id="game" width="960" height="540"></canvas>
   <div id="help"><b>Spieler 1 (Held, links):</b> A = links, S = rechts, D = springen, F = schiessen &nbsp;|&nbsp; <b>Spieler 2 (Marine, rechts):</b> J = links, K = rechts, L = springen, M = schiessen &nbsp;|&nbsp; <b>R</b> = neues Level &nbsp;|&nbsp; Sonne = 1,5x Sprunghoehe, Kanone = 3 Kugeln, 3: C/V/B/N, 4: M/,/./-, G = Pause, ESC = Menue</div>
@@ -210,6 +209,7 @@ reset();
 // Spielername fuer die Rangliste
 (function () {
   const inp = document.getElementById("playerName");
+  if (!inp) return;
   try { inp.value = localStorage.getItem("spielerName") || ""; } catch (e) {}
   inp.addEventListener("input", function () {
     try { localStorage.setItem("spielerName", inp.value); } catch (e) {}
